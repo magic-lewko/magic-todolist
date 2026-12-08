@@ -1,0 +1,44 @@
+---
+name: verify
+description: How to run this project, log in and prove that a change really works. Claude Code runs it before each commit. Use it also when the user says "sprawdź", "uruchom", "pokaż, że działa".
+---
+
+# Verify
+
+This is the recipe to prove that a change works in the real app.
+
+## Run the app
+
+- `pnpm install` once.
+- `pnpm start` builds the app and serves `dist/` like GitHub Pages at
+  `http://127.0.0.1:4310/magic-todolist/`. Use this for anything about the service worker or offline.
+- `pnpm dev` is the Vite dev server at `http://127.0.0.1:4300/magic-todolist/`, without the service
+  worker.
+- Check on a phone-sized viewport (412 px wide, the Playwright config uses Pixel 7).
+
+## Log in
+
+No login yet. Until a sheet link is pasted (T2), the app runs the demo household. From T2 the
+person's key comes from the sheet setup; never write a key into the repo or a proof page.
+
+## Test data
+
+The demo household is made by `src/lib/demo-data.ts` relative to today, so it is always the same
+shape: 3 tasks due today or late, 9 open tasks, 7 things to buy, 2 chores due, 5 events today.
+To reset it, delete the IndexedDB database `mtl` in the browser.
+
+## Checks
+
+- `pnpm check` - svelte-check, eslint, prettier, Vitest, build. Must pass.
+- `pnpm test:e2e` - Playwright on the built app (builds and serves by itself on port 4310).
+
+## Proof
+
+- `pnpm test:e2e` records a video of every test (`use.video: "on"` in `playwright.config.ts`).
+  Videos: `test-results/<test name>/video.webm`.
+- Each test saves a screenshot at the moment it proves its criterion with `proof(page, name)` from
+  `e2e/helpers.ts` into `test-results/proof/`. Open the screenshot before calling a clip proof.
+- Name tests after the plan's criteria (`AC1 ...`), one test per criterion.
+- The tests keep service workers on, because the service worker is what they prove. Once a test
+  talks to a real sheet (T2+), block every write with `context.route` and never use `page.request`
+  for writes.

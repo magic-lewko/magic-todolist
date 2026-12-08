@@ -1,0 +1,61 @@
+# magic-todolist
+
+Domowy planer dla dwojga (albo jednej osoby): zadania, zakupy, obowiązki, kalendarz i status
+„gdzie jestem”. PWA na telefon, dane w Arkuszu Google, wydarzenia w Kalendarzu Google. Mock:
+`.msa/pages/2026-12-08-1104-magic-todolist-mock-pwa-solo.html`, plany i dowody: `.msa/pages/`.
+
+Write here only what Claude cannot learn by reading the code.
+
+## Commands
+
+```bash
+pnpm install          # once
+pnpm dev              # Vite without the service worker: http://127.0.0.1:4300/magic-todolist/
+pnpm start            # build + static server like GitHub Pages: http://127.0.0.1:4310/magic-todolist/
+pnpm check            # svelte-check, eslint, prettier, Vitest, build - must pass before a commit
+pnpm check:fast       # the same without the build (the Stop hook runs it)
+pnpm test:e2e         # Playwright on the built app, video of every test in test-results/
+pnpm icons            # only when public/icon.svg changes
+bash deploy.sh        # build and publish to https://magic-lewko.github.io/magic-todolist/
+```
+
+## Decisions
+
+- Svelte 5 + TypeScript + Vite, pnpm - the same stack as front-forge and magic-mini-fiszki.
+- Backend (from T2): Google Apps Script web app bound to the sheet, one secret key per person, on
+  the user's private Google account. Not Google APIs from the browser: no login popups in the
+  installed iPhone app, and the script can run jobs in the background.
+- Hosting: GitHub Pages, public repo, gh-pages branch, `deploy.sh` copied from magic-mini-fiszki.
+  The origin `magic-lewko.github.io` is shared with the flashcards app: every cache, IndexedDB and
+  storage name starts with `mtl`, and the service worker deletes only `mtl-` caches.
+- Service worker protocol from magic-mini-fiszki: atomic install with `?v=`, start always from the
+  cache of the running version, no `skipWaiting` until the user taps "Odśwież".
+- The contract with the script is fixed in `src/lib/protocol.ts`: one POST with `text/plain`,
+  the key in the body, ids made on the phone. Apps Script has no CORS preflight and answers 200
+  even on errors, so only our JSON counts as an answer.
+- Dates are text `YYYY-MM-DD`, times `HH:MM`, never `Date` in the data.
+- The demo household (Ola and Kuba) lives under its own IndexedDB key and never sends anything.
+- Other households get their own copy of the template sheet with the script (T7).
+- Code, file names and comments in English; UI texts in Polish.
+- Plans: T1 base, T2 sheet and script, T3 Dziś and Zadania, T4 Zakupy, T5 Obowiązki,
+  T6 Kalendarz and status, T7 solo mode and the guide for others.
+
+## Gotchas
+
+- Scripts in `scripts/` are TypeScript run directly by Node 24 (type stripping): only erasable
+  syntax, imports with the `.ts` extension.
+- `dist/sw.js` is made by `scripts/build.ts`; `public/sw.js` must not exist.
+- The update test rewrites `dist/sw.js` and restores it at the end; do not run it against a dist
+  you are about to deploy without rebuilding (deploy.sh always rebuilds).
+- Playwright routes do not see requests the service worker answers from its cache. The tests
+  rely on that to prove the start from the cache.
+
+## Delivery
+
+- Base branch: main. Task branch: `feat/t<n>-<short-name>` (or `fix/...`).
+- Git in English: commit subject, PR title and any git text. One line, Conventional Commits, with
+  the task key, for example `feat: T2 sheet script and phone sync`. No body, no AI attribution.
+  This overrides the Polish-commit rule of the parent MagicAssistSandbox folder.
+- PR: title only, empty description. Deploy with `bash deploy.sh` after the merge.
+- No ticket system: plans and proof pages are in `.msa/pages/` with the task key in the file name.
+- Checks before a commit: `pnpm check` and `pnpm test:e2e`.

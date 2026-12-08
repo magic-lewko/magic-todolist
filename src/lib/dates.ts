@@ -1,0 +1,56 @@
+import type { IsoDate } from "./types.ts";
+
+const DAY_MS = 86_400_000;
+
+function parse(date: IsoDate): Date {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+export function toIsoDate(date: Date): IsoDate {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+export function today(now: Date = new Date()): IsoDate {
+  return toIsoDate(now);
+}
+
+export function addDays(date: IsoDate, days: number): IsoDate {
+  const result = parse(date);
+  result.setDate(result.getDate() + days);
+  return toIsoDate(result);
+}
+
+/** Whole days from `from` to `to`; negative when `to` is earlier. Safe across DST changes. */
+export function daysBetween(from: IsoDate, to: IsoDate): number {
+  const start = parse(from);
+  const end = parse(to);
+  const utcStart = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+  const utcEnd = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+  return Math.round((utcEnd - utcStart) / DAY_MS);
+}
+
+const WEEKDAYS = ["niedziela", "poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota"];
+const MONTHS = [
+  "stycznia",
+  "lutego",
+  "marca",
+  "kwietnia",
+  "maja",
+  "czerwca",
+  "lipca",
+  "sierpnia",
+  "września",
+  "października",
+  "listopada",
+  "grudnia",
+];
+
+/** "Wtorek, 8 grudnia" */
+export function longDate(date: IsoDate): string {
+  const value = parse(date);
+  const weekday = WEEKDAYS[value.getDay()];
+  return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}, ${value.getDate()} ${MONTHS[value.getMonth()]}`;
+}
