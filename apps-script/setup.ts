@@ -1,44 +1,57 @@
 /// <reference types="google-apps-script" />
 import type { PersonId } from "../src/lib/types.ts";
-import { googleServices, googleWorkbook, newKey, readKeys, spreadsheet } from "./google.ts";
+import { CALENDAR_HELP_TITLE, showCalendarHelp, showLinks } from "./dialogs.ts";
+import { CALENDAR_NAME, CALENDAR_PROPERTY, savedCalendarId } from "./google-calendar.ts";
+import { exclusive, googleWorkbook, newKey, readKeys, spreadsheet } from "./google.ts";
+import { fillSettings, prepareTabs, type SheetAdmin } from "./prepare.ts";
 import { PERSON_SETTING, readHousehold } from "./read.ts";
 import { renameFromEdit, renamePerson } from "./rename.ts";
 import { HEADERS, TAB } from "./schema.ts";
 
-/** The "Dom" menu: prepare the sheet, show the links for the phones and replace a link. */
+/**
+ * The "Dom" menu: prepare the sheet and the calendar, show the links for the phones, replace a link.
+ * "Przygotuj arkusz" can run again at any time: it only adds what is missing.
+ */
 
-declare const DEPLOYMENT_ID: string;
-
-const APP_URL = "https://magic-lewko.github.io/magic-todolist/";
 const HISTORY_NOTE =
   "Nie czyść tej zakładki. Po kolumnie „zmiana” skrypt poznaje zmiany wysłane drugi raz.";
-const DEFAULT_SETTINGS = [
-  ["tryb", "para"],
-  ["osoba_1", "Osoba 1"],
-  ["osoba_2", "Osoba 2"],
-];
 
-function ensureTab(name: string, header: string[]) {
-  const book = spreadsheet();
-  const sheet = book.getSheetByName(name) ?? book.insertSheet(name);
-  if (sheet.getLastRow() === 0) sheet.getRange(1, 1, 1, header.length).setValues([header]);
-  sheet.getRange(1, 1, 1, header.length).setFontWeight("bold");
-  sheet.setFrozenRows(1);
-  const rows = Math.max(sheet.getMaxRows() - 1, 1);
-  sheet.getRange(2, 1, rows, header.length).setNumberFormat("@");
-  return sheet;
-}
+const sheetNamed = (name: string) => spreadsheet().getSheetByName(name);
 
-function fillSettings() {
-  const sheet = ensureTab(TAB.settings, HEADERS[TAB.settings]);
-  const present = new Set(
-    sheet
-      .getRange(1, 1, sheet.getLastRow(), 1)
-      .getValues()
-      .map((row) => String(row[0])),
-  );
-  for (const [key, value] of DEFAULT_SETTINGS) {
-    if (!present.has(key)) sheet.appendRow([key, value, ""]);
+const googleAdmin: SheetAdmin = {
+  header(name) {
+    const sheet = sheetNamed(name);
+    if (!sheet) return null;
+    const width = sheet.getLastColumn();
+    if (width === 0) return [];
+    return sheet
+      .getRange(1, 1, 1, width)
+      .getValues()[0]
+      .map((cell) => String(cell).trim());
+  },
+  writeHeader(name, header) {
+    const sheet = sheetNamed(name) ?? spreadsheet().insertSheet(name);
+    sheet.getRange(1, 1, 1, header.length).setValues([header]);
+  },
+  addColumns(name, columns) {
+    const sheet = sheetNamed(name);
+    if (!sheet) return;
+    const last = sheet.getLastColumn();
+    const lacking = last + columns.length - sheet.getMaxColumns();
+    if (lacking > 0) sheet.insertColumnsAfter(sheet.getMaxColumns(), lacking);
+    sheet.getRange(1, last + 1, 1, columns.length).setValues([columns]);
+  },
+};
+
+/** Bold header, frozen row 1, and text format, so Sheets does not turn "8.12" into a date. */
+function formatTabs() {
+  for (const name of Object.keys(HEADERS)) {
+    const sheet = sheetNamed(name);
+    if (!sheet) continue;
+    const width = Math.max(sheet.getLastColumn(), 1);
+    sheet.getRange(1, 1, 1, width).setFontWeight("bold");
+    sheet.setFrozenRows(1);
+    sheet.getRange(2, 1, Math.max(sheet.getMaxRows() - 1, 1), width).setNumberFormat("@");
   }
 }
 
@@ -48,7 +61,7 @@ function assigneeChoices() {
     .requireValueInList([...names, "razem"], true)
     .setAllowInvalid(true)
     .build();
-  const sheet = spreadsheet().getSheetByName(TAB.tasks);
+  const sheet = sheetNamed(TAB.tasks);
   sheet?.getRange(2, 3, Math.max(sheet.getMaxRows() - 1, 1), 1).setDataValidation(rule);
 }
 
@@ -62,59 +75,33 @@ function removeEmptyStartTab() {
   }
 }
 
+/** The calendar "Dom": the saved one, else one named "Dom" that you own, else a new one. */
+function ensureCalendar() {
+  const saved = savedCalendarId();
+  if (saved && CalendarApp.getCalendarById(saved)) return;
+  const calendar =
+    CalendarApp.getOwnedCalendarsByName(CALENDAR_NAME)[0] ??
+    CalendarApp.createCalendar(CALENDAR_NAME);
+  PropertiesService.getScriptProperties().setProperty(CALENDAR_PROPERTY, calendar.getId());
+}
+
 export function setup(): void {
-  for (const [name, header] of Object.entries(HEADERS)) ensureTab(name, header);
-  fillSettings();
-  spreadsheet().getSheetByName(TAB.history)?.getRange(1, 1).setNote(HISTORY_NOTE);
+  prepareTabs(googleAdmin);
+  fillSettings(googleWorkbook());
+  formatTabs();
+  sheetNamed(TAB.history)?.getRange(1, 1).setNote(HISTORY_NOTE);
   assigneeChoices();
   removeEmptyStartTab();
   const keys = readKeys();
   for (const person of Object.keys(PERSON_SETTING)) {
     if (!keys[person]) newKey(person);
   }
+  ensureCalendar();
   try {
     showLinks();
   } catch {
     console.log("Gotowe. Otwórz arkusz i menu Dom, Linki do telefonów.");
   }
-}
-
-const COPY_SCRIPT = `function copyLink(button) {
-  var input = button.previousElementSibling;
-  var done = function () { button.textContent = "Skopiowano"; };
-  var fallback = function () { input.select(); if (document.execCommand("copy")) done(); };
-  if (navigator.clipboard) navigator.clipboard.writeText(input.value).then(done, fallback);
-  else fallback();
-}`;
-
-const escape = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
-
-function linkFor(key: string): string {
-  return `${APP_URL}#/polacz?s=${encodeURIComponent(DEPLOYMENT_ID)}&k=${key}`;
-}
-
-export function showLinks(): void {
-  const ui = SpreadsheetApp.getUi();
-  if (!DEPLOYMENT_ID) {
-    ui.alert("Skrypt nie jest jeszcze wdrożony. Wdróż go poleceniem pnpm script:deploy.");
-    return;
-  }
-  const keys = readKeys();
-  const people = readHousehold(googleWorkbook()).people;
-  const rows = people.map((person) => {
-    const key = keys[person.id];
-    const link = key ? escape(linkFor(key)) : "";
-    return `<h3>${escape(person.name)}</h3><input readonly value="${link}" onclick="this.select()">
-      <button onclick="copyLink(this)">Kopiuj</button>`;
-  });
-  const html = `<style>body{font:14px sans-serif}input{width:100%;margin:4px 0}button{margin-bottom:12px}</style>
-    <p>Każda osoba wkleja swój link w aplikacji: kółko z inicjałem, Ustawienia. Na Androidzie można też otworzyć link.</p>
-    ${rows.join("")}<p>Nikomu innemu nie wysyłaj tych linków. Gdy link wycieknie, wymień go w menu Dom.</p>
-    <script>${COPY_SCRIPT}</script>`;
-  ui.showModalDialog(
-    HtmlService.createHtmlOutput(html).setWidth(520).setHeight(380),
-    "Linki do telefonów",
-  );
 }
 
 export function replaceLink(person: PersonId): void {
@@ -143,8 +130,8 @@ export function onEdit(event: GoogleAppsScript.Events.SheetsOnEdit): void {
     readHousehold(googleWorkbook()),
   );
   if (!rename) return;
-  const services = googleServices();
-  if (services.exclusive(() => renamePerson(services.book, rename)) === "busy") {
+  const book = googleWorkbook();
+  if (exclusive(() => renamePerson(book, rename)) === "busy") {
     event.source.toast("Nie zmieniłem imienia w zakładkach. Wpisz je jeszcze raz.", "Dom");
   }
   assigneeChoices();
@@ -159,9 +146,12 @@ export function onOpen(): void {
   SpreadsheetApp.getUi()
     .createMenu("Dom")
     .addItem("Linki do telefonów", "showLinks")
+    .addItem(CALENDAR_HELP_TITLE, "showCalendarHelp")
     .addItem("Nowy link: osoba 1", "replaceLinkPerson1")
     .addItem("Nowy link: osoba 2", "replaceLinkPerson2")
     .addSeparator()
     .addItem("Przygotuj arkusz", "setup")
     .addToUi();
 }
+
+export { showCalendarHelp, showLinks };

@@ -15,6 +15,7 @@
     "check": "svelte-check --fail-on-warnings && eslint . --max-warnings 0 && prettier --check . && vitest run && node scripts/build.ts",
     "icons": "node scripts/icons.ts",
     "script:build": "node scripts/build-script.ts",
+    "script:push": "node scripts/deploy-script.ts --push-only",
     "script:deploy": "node scripts/deploy-script.ts"
   },
   "devDependencies": {

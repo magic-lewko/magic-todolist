@@ -41,5 +41,5 @@ test("AC3 instalacja: manifest z ikonami i service worker są na miejscu", async
   const sizes = manifest.icons.map((icon: { sizes: string }) => icon.sizes);
   expect(sizes).toEqual(expect.arrayContaining(["192x192", "512x512"]));
   const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
-  expect(scope).toBe("http://127.0.0.1:4310/magic-todolist/");
+  expect(scope).toBe(new URL("./", page.url()).href.split("#")[0]);
 });

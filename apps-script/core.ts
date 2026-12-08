@@ -3,13 +3,15 @@ import {
   type ApplyResult,
   type Change,
   type ErrorCode,
+  type TableName,
 } from "../src/lib/protocol.ts";
 import type { PersonId, Snapshot } from "../src/lib/types.ts";
-import { applyChanges } from "./apply.ts";
+import { applyChanges, type ApplyOutcome } from "./apply.ts";
+import { readEvents, type CalendarPort } from "./calendar.ts";
 import type { Context } from "./codecs.ts";
 import { readPast } from "./history.ts";
 import { readHousehold, readSnapshot } from "./read.ts";
-import { TABLES } from "./schema.ts";
+import { readStatuses } from "./status.ts";
 import type { Workbook } from "./workbook.ts";
 
 /** The whole request handling without Google services, so Vitest and the e2e fake can run it. */
@@ -22,14 +24,26 @@ export interface Services {
   now(): Date;
   /** Runs `work` alone (the script lock) or returns "busy" when another call holds it too long. */
   exclusive<T>(work: () => T): T | "busy";
+  /** The shared calendar "Dom"; null when "Przygotuj arkusz" has not made it yet. */
+  calendar: CalendarPort | null;
   log?(error: unknown): void;
 }
 
 const MAX_CHANGES = 200;
 const MAX_ID = 80;
+const TABLE_NAMES: ReadonlySet<string> = new Set<TableName>([
+  "tasks",
+  "shopping",
+  "chores",
+  "events",
+  "status",
+  "settings",
+]);
 
 type Parsed =
   { key: string; action: "load" } | { key: string; action: "apply"; changes: unknown[] };
+
+const logger = (services: Services) => (error: unknown) => services.log?.(error);
 
 const reply = (body: object) => JSON.stringify({ v: PROTOCOL_VERSION, ...body });
 const failure = (error: ErrorCode) => reply({ ok: false, error });
@@ -73,33 +87,56 @@ const shortId = (value: unknown) =>
   typeof value === "string" && value.length > 0 && value.length <= MAX_ID;
 
 function hasShape(value: Record<string, unknown>): boolean {
-  if (value.action === "delete") return true;
+  if (value.action === "delete") return value.from === undefined || isRecord(value.from);
   if (!isRecord(value.values)) return false;
   return value.action === "create" || (value.action === "update" && isRecord(value.from));
 }
 
 function validChange(value: unknown, now: Date): Change | null {
   if (!isRecord(value) || !shortId(value.id) || !shortId(value.rowId)) return null;
-  if (typeof value.table !== "string" || !(value.table in TABLES) || !hasShape(value)) return null;
+  if (typeof value.table !== "string" || !TABLE_NAMES.has(value.table) || !hasShape(value)) {
+    return null;
+  }
   const at = typeof value.at === "string" && !Number.isNaN(Date.parse(value.at));
   return { ...value, at: at ? value.at : now.toISOString() } as unknown as Change;
 }
 
 function run(request: Parsed, me: PersonId, services: Services): Snapshot | ApplyResult {
-  const household = readHousehold(services.book);
-  const context: Context = { people: household.people, local: services.local };
-  let outcome = { applied: [] as string[], skipped: [] as string[], conflicts: [] as string[] };
+  const before = readHousehold(services.book);
+  const context: Context = { people: before.people, local: services.local };
+  let outcome: ApplyOutcome = { applied: [], skipped: [], conflicts: [], later: [] };
   if (request.action === "apply") {
     const now = services.now();
     const valid = request.changes.map((change) => validChange(change, now));
-    const person = household.people.find((item) => item.id === me) ?? household.people[0];
+    const person = before.people.find((item) => item.id === me) ?? before.people[0];
     const changes = valid.filter((change): change is Change => change !== null);
-    outcome = applyChanges(services.book, context, person, changes, readPast(services.book));
+    const past = readPast(services.book);
+    const extras = {
+      calendar: services.calendar,
+      today: context.local(now).date,
+      log: logger(services),
+    };
+    outcome = applyChanges(services.book, context, person, changes, past, extras);
     const invalid = request.changes.filter((_, index) => valid[index] === null);
     outcome.skipped.push(...invalid.map((change) => String(isRecord(change) ? change.id : "")));
   }
-  const snapshot = readSnapshot(services.book, household, context, me, services.newId);
+  const household = readHousehold(services.book);
+  const snapshot: Snapshot = {
+    ...readSnapshot(services.book, household, context, me, services.newId),
+    statuses: readStatuses(services.book, context),
+  };
   return request.action === "load" ? snapshot : { ...outcome, snapshot };
+}
+
+/** The calendar is read after the lock is free: it needs no lock and takes the longest. */
+function withEvents(data: Snapshot | ApplyResult, services: Services): Snapshot | ApplyResult {
+  const sheet = "snapshot" in data ? data.snapshot : data;
+  const today = services.local(services.now()).date;
+  const snapshot = {
+    ...sheet,
+    ...readEvents(services.calendar, sheet.household, today, logger(services)),
+  };
+  return "snapshot" in data ? { ...data, snapshot } : snapshot;
 }
 
 export function handle(body: string, services: Services): string {
@@ -110,7 +147,7 @@ export function handle(body: string, services: Services): string {
     if (!me) return failure("bad-key");
     const data = services.exclusive(() => run(request, me, services));
     if (data === "busy") return failure("busy");
-    return reply({ ok: true, data });
+    return reply({ ok: true, data: withEvents(data, services) });
   } catch (error) {
     services.log?.(error);
     return failure("internal");

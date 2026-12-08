@@ -1,4 +1,5 @@
 import { addDays } from "./dates.ts";
+import { DEFAULT_SECTIONS } from "./sections.ts";
 import type { CalendarEvent, Chore, IsoDate, ShopItem, Snapshot, Task } from "./types.ts";
 
 /** Sample household for the demo mode. Dates are relative to `day`, so the demo always looks current. */
@@ -90,22 +91,35 @@ function chores(day: IsoDate): Chore[] {
 function events(day: IsoDate): CalendarEvent[] {
   const event = (
     id: string,
-    calendar: CalendarEvent["calendar"],
+    who: CalendarEvent["who"],
     title: string,
     place: string,
     offset: number,
     start: string,
     end: string,
-  ) => ({ id, calendar, title, place, date: addDays(day, offset), start, end });
+  ): CalendarEvent => {
+    const date = addDays(day, offset);
+    return { id, who, title, place, date, endDate: date, start, end };
+  };
   return [
     event("e-1", ME, "Praca", "Biuro", 0, "08:00", "16:30"),
     event("e-2", ME, "Siłownia", "Klub fitness", 0, "18:00", "19:15"),
     event("e-3", PARTNER, "Praca zdalna", "Dom", 0, "09:00", "15:00"),
     event("e-4", PARTNER, "Dentysta", "Przychodnia", 0, "15:30", "16:30"),
-    event("e-5", "home", "Kolacja u rodziców", "U rodziców", 0, "19:30", "21:30"),
+    event("e-5", "both", "Kolacja u rodziców", "U rodziców", 0, "19:30", "21:30"),
     event("e-6", ME, "Praca", "Biuro", 1, "08:00", "16:30"),
-    event("e-7", "home", "Kurier z meblami", "Dom", 1, "17:30", "19:00"),
+    event("e-7", "both", "Kurier z meblami", "Dom", 1, "17:30", "19:00"),
     event("e-8", ME, "Zawieźć auto na przegląd", "Warsztat", 2, "09:00", "10:00"),
+    {
+      id: "e-9",
+      who: PARTNER,
+      title: "Wyjazd służbowy",
+      place: "Kraków",
+      date: addDays(day, 3),
+      endDate: addDays(day, 4),
+      start: null,
+      end: null,
+    },
   ];
 }
 
@@ -117,11 +131,14 @@ export function demoSnapshot(day: IsoDate): Snapshot {
         { id: ME, name: "Ola" },
         { id: PARTNER, name: "Kuba" },
       ],
+      sections: [...DEFAULT_SECTIONS],
     },
     me: ME,
     tasks: tasks(day),
     shopping: shopping(),
     chores: chores(day),
     events: events(day),
+    statuses: [],
+    calendarReady: true,
   };
 }

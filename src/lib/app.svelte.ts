@@ -2,6 +2,16 @@ import type { Problem } from "./sheet-sync.ts";
 import { hashFor, tabFromHash, type TabId } from "./tabs.ts";
 import type { Snapshot } from "./types.ts";
 
+export type AddType = "task" | "shop" | "event" | "chore";
+
+/** The bottom sheet that is open: adding, editing one row, or the status. */
+export type OpenSheet =
+  | { kind: "add"; type: AddType }
+  | { kind: "task"; id: string }
+  | { kind: "shop"; id: string }
+  | { kind: "chore"; id: string }
+  | { kind: "status" };
+
 class AppState {
   tab = $state<TabId>(tabFromHash(location.hash));
   snapshot = $state<Snapshot | null>(null);
@@ -13,6 +23,7 @@ class AppState {
   problem = $state<Problem | null>(null);
   notice = $state<string | null>(null);
   settingsOpen = $state(false);
+  sheet = $state<OpenSheet | null>(null);
   connecting = $state(false);
   connectMessage = $state<string | null>(null);
 }
@@ -23,6 +34,7 @@ export function startRouting(): void {
   if (!location.hash) history.replaceState(null, "", hashFor(app.tab));
   window.addEventListener("hashchange", () => {
     app.tab = tabFromHash(location.hash);
+    app.sheet = null;
   });
   window.addEventListener("online", () => (app.online = true));
   window.addEventListener("offline", () => (app.online = false));

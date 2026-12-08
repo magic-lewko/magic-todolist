@@ -4,6 +4,7 @@ import type { Connection } from "./connection.ts";
 import type { Locker } from "./locks.ts";
 import type { ApplyResult, Change, ScriptReply } from "./protocol.ts";
 import type { Caller } from "./transport.ts";
+import { upgradeSnapshot, type SavedShape } from "./upgrade.ts";
 import type { PersonId, Snapshot } from "./types.ts";
 
 /**
@@ -27,7 +28,8 @@ export interface SyncState {
 
 export interface SavedSnapshot {
   scriptId: string;
-  snapshot: Snapshot;
+  /** Saved by this or an older version of the app; read it through upgradeSnapshot. */
+  snapshot: Snapshot | SavedShape;
 }
 
 export interface SavedQueue {
@@ -109,9 +111,12 @@ export class SheetSync {
     });
   }
 
+  /** Changes the script keeps for later (the calendar is down) stay queued but do not stop the rest. */
   async #flush(): Promise<Problem | null> {
+    const later = new Set<string>();
     for (;;) {
-      const batch = (await this.#locks.queue(() => this.#queue())).slice(0, BATCH);
+      const queue = await this.#locks.queue(() => this.#queue());
+      const batch = queue.filter((change) => !later.has(change.id)).slice(0, BATCH);
       if (batch.length === 0) return null;
       const reply = await this.#call<ApplyResult>({ action: "apply", changes: batch });
       if (reply.kind === "rejected") {
@@ -122,9 +127,12 @@ export class SheetSync {
       if (reply.kind !== "ok") return problemOf(reply);
       const { applied, skipped, conflicts, snapshot } = reply.data;
       const settled = new Set([...applied, ...skipped, ...conflicts]);
+      for (const id of reply.data.later ?? []) later.add(id);
       if (conflicts.length > 0) this.#notice = CONFLICT_NOTICE;
       await this.#settle(settled, snapshot);
-      if (!batch.some((change) => settled.has(change.id))) return "unreachable";
+      if (!batch.some((change) => settled.has(change.id) || later.has(change.id))) {
+        return "unreachable";
+      }
     }
   }
 
@@ -154,7 +162,8 @@ export class SheetSync {
   async #emit(): Promise<void> {
     const saved = await this.#store.get<SavedSnapshot>(SHEET_SNAPSHOT_KEY);
     const queue = await this.#queue();
-    const base = saved?.scriptId === this.#connection.scriptId ? saved.snapshot : null;
+    const base =
+      saved?.scriptId === this.#connection.scriptId ? upgradeSnapshot(saved.snapshot) : null;
     this.#onState({
       snapshot: base ? overlay(base, queue) : null,
       pending: queue.length,

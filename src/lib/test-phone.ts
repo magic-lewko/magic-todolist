@@ -2,7 +2,7 @@ import { handle } from "../../apps-script/core.ts";
 import { TAB } from "../../apps-script/schema.ts";
 import { emptyHousehold, KEY_P1, memoryServices } from "../../apps-script/test-kit.ts";
 import type { KeyValueStore } from "./backend.ts";
-import { toggleTask } from "./changes.ts";
+import { toggleTask } from "./actions.ts";
 import { connect } from "./connect.ts";
 import { webLock } from "./locks.ts";
 import { encodeRequest, readReply, type RequestBody, type ScriptReply } from "./protocol.ts";

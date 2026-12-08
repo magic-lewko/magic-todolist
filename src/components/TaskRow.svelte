@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { app } from "../lib/app.svelte.ts";
   import { dayLabel } from "../lib/dates.ts";
-  import type { IsoDate, Person, Task } from "../lib/types.ts";
+  import type { IsoDate, Person, PersonId, Task } from "../lib/types.ts";
 
   let {
     task,
@@ -8,8 +9,16 @@
     people,
     solo,
     ontoggle,
-  }: { task: Task; today: IsoDate; people: Person[]; solo: boolean; ontoggle: () => void } =
-    $props();
+    me = "p1",
+  }: {
+    task: Task;
+    today: IsoDate;
+    people: Person[];
+    solo: boolean;
+    ontoggle: () => void;
+    /** My id: in the "Tylko ja" mode every checkbox has my colour. */
+    me?: PersonId;
+  } = $props();
 
   const late = $derived(task.due !== null && task.due < today && !task.done);
   const due = $derived.by(() => {
@@ -20,12 +29,13 @@
   const owners = $derived(
     task.who === "both" ? people : people.filter((person) => person.id === task.who),
   );
+  const ownerLabel = $derived(task.who === "both" ? "Razem" : (owners[0]?.name ?? "?"));
 </script>
 
 <li class="row" class:done={task.done}>
   <button
     type="button"
-    class="chk {solo ? 'p1' : task.who}"
+    class="chk {solo ? me : task.who}"
     role="checkbox"
     aria-checked={task.done}
     aria-label={task.title}
@@ -36,7 +46,9 @@
     {/if}
   </button>
   <div class="t">
-    <b>{task.title}</b>
+    <button type="button" class="open" onclick={() => (app.sheet = { kind: "task", id: task.id })}>
+      <b>{task.title}</b>
+    </button>
     <div class="meta">
       <span class:late>{due}</span>
       {#if task.time}<span>{task.time}</span>{/if}
@@ -44,7 +56,7 @@
     </div>
   </div>
   {#if !solo}
-    <span class="owners" title={owners.map((person) => person.name).join(" i ")}>
+    <span class="owners" role="img" aria-label={ownerLabel} title={ownerLabel}>
       {#each owners as person (person.id)}
         <span class="av {person.id}">{person.name.charAt(0)}</span>
       {/each}
@@ -67,8 +79,33 @@
   }
 
   .t {
+    position: relative;
     flex: 1;
     min-width: 0;
+  }
+
+  .open {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+  }
+
+  .open::after {
+    position: absolute;
+    inset: -11px 0;
+    content: "";
+  }
+
+  .open:focus-visible {
+    outline: none;
+  }
+
+  .open:focus-visible::after {
+    border-radius: 8px;
+    outline: 2px solid var(--saffron-ink);
   }
 
   .t b {
@@ -162,7 +199,7 @@
   }
 
   .av + .av {
-    margin-left: -7px;
+    margin-left: -5px;
   }
 
   .av.p1 {

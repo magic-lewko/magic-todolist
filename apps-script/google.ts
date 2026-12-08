@@ -1,9 +1,10 @@
 /// <reference types="google-apps-script" />
 import type { PersonId } from "../src/lib/types.ts";
 import type { Services } from "./core.ts";
+import { googleCalendar } from "./google-calendar.ts";
 import type { Raw, Tab, Workbook } from "./workbook.ts";
 
-/** The Google side: the real sheet, the script lock and the keys in the script properties. */
+/** The Google side: the real sheet, the calendar, the script lock and the keys in the properties. */
 
 type Sheet = GoogleAppsScript.Spreadsheet.Sheet;
 
@@ -85,15 +86,17 @@ export function newKey(person: PersonId): string {
   return key;
 }
 
+const sheetZone = () => spreadsheet().getSpreadsheetTimeZone();
+
 function local(date: Date) {
-  const zone = spreadsheet().getSpreadsheetTimeZone();
+  const zone = sheetZone();
   return {
     date: Utilities.formatDate(date, zone, "yyyy-MM-dd"),
     time: Utilities.formatDate(date, zone, "HH:mm"),
   };
 }
 
-function exclusive<T>(work: () => T): T | "busy" {
+export function exclusive<T>(work: () => T): T | "busy" {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(LOCK_WAIT_MS)) return "busy";
   try {
@@ -113,6 +116,7 @@ export function googleServices(): Services {
     newId: (prefix) => `${prefix}-${Utilities.getUuid().replace(/-/g, "").slice(0, 16)}`,
     now: () => new Date(),
     exclusive,
+    calendar: googleCalendar(sheetZone),
     log: (error) => console.error(error),
   };
 }

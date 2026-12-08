@@ -40,6 +40,11 @@ export function changedLater(past: Past, tab: string, rowId: string, column: str
   return (past.lastChange.get(fieldKey(tab, rowId, column)) ?? "") > at;
 }
 
+/** True when a change from the app ever wrote this field (as far as the history remembers). */
+export function everChanged(past: Past, tab: string, rowId: string, column: string): boolean {
+  return past.lastChange.has(fieldKey(tab, rowId, column));
+}
+
 export function readPast(book: Workbook): Past {
   const past: Past = { seen: new Set(), lastChange: new Map() };
   const tab = book.tab(TAB.history);

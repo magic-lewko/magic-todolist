@@ -1,6 +1,14 @@
 <script lang="ts">
+  import { setMode } from "../lib/actions.ts";
   import { app } from "../lib/app.svelte.ts";
-  import { connectWith, leaveSheet } from "../lib/session.ts";
+  import { otherPerson } from "../lib/people.ts";
+  import { connectWith, leaveSheet, perform, stamp } from "../lib/session.ts";
+  import type { Mode } from "../lib/types.ts";
+
+  const MODES: { mode: Mode; label: string }[] = [
+    { mode: "solo", label: "Tylko ja" },
+    { mode: "duo", label: "We dwoje" },
+  ];
 
   let dialog: HTMLDialogElement;
   let link = $state("");
@@ -13,6 +21,15 @@
     if (app.settingsOpen && !dialog.open) dialog.showModal();
     if (!app.settingsOpen && dialog.open) dialog.close();
   });
+
+  const mode = $derived(app.snapshot?.household.mode);
+  const partner = $derived(
+    app.snapshot ? otherPerson(app.snapshot.household, app.snapshot.me) : null,
+  );
+
+  function pickMode(next: Mode) {
+    if (next !== mode) void perform(setMode(next, stamp()));
+  }
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -57,96 +74,49 @@
       Rozłącz i wróć do demo
     </button>
   {/if}
+  {#if mode}
+    <div class="field mode">
+      <span class="lbl" id="settings-mode">Kto korzysta z aplikacji</span>
+      <div class="seg" role="group" aria-labelledby="settings-mode">
+        {#each MODES as option (option.mode)}
+          <button
+            type="button"
+            aria-pressed={mode === option.mode}
+            onclick={() => pickMode(option.mode)}
+          >
+            {option.label}
+          </button>
+        {/each}
+      </div>
+      <p class="hint">
+        {#if mode === "solo"}
+          Bez statusu drugiej osoby, przypisywania zadań i rotacji obowiązków. Gdy ktoś do Ciebie
+          dołączy, przełącz na „We dwoje”.
+        {:else}
+          Druga osoba: {partner?.name ?? "?"}. „Tylko ja” ukrywa jej dane, ale ich nie usuwa.
+        {/if}
+      </p>
+    </div>
+  {/if}
   <button class="btn-quiet" type="button" onclick={() => (app.settingsOpen = false)}>
     Zamknij
   </button>
 </dialog>
 
 <style>
-  .sheet {
-    width: 100%;
-    max-width: 480px;
-    max-height: 90dvh;
-    margin: auto auto 0;
-    padding: 10px 18px calc(26px + env(safe-area-inset-bottom));
-    border: 0;
-    border-radius: 26px 26px 0 0;
-    background: #fff;
-    color: var(--ink);
+  .mode {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-2);
   }
 
-  .sheet::backdrop {
-    background: rgb(23 40 42 / 0.35);
+  .mode .seg {
+    margin-bottom: 0;
   }
 
-  .grab {
-    width: 40px;
-    height: 5px;
-    margin: 0 auto 14px;
-    border-radius: 3px;
-    background: var(--line);
-  }
-
-  h2 {
-    margin: 0 0 4px;
-    font: 600 20px var(--num);
-  }
-
-  .lead {
-    margin: 0 0 14px;
-    color: var(--ink-3);
-    font-size: 13.5px;
-  }
-
-  .field {
-    display: block;
-  }
-
-  .lbl {
-    display: block;
-    margin-bottom: 6px;
+  .hint {
+    margin: 10px 2px 4px;
     color: var(--ink-3);
     font-size: 12.5px;
-  }
-
-  input {
-    width: 100%;
-    padding: 12px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    font: 15px var(--ui);
-  }
-
-  .error {
-    margin: 10px 0 0;
-    color: var(--danger);
-    font-size: 13.5px;
-  }
-
-  .btn {
-    width: 100%;
-    margin-top: 16px;
-    padding: 14px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--ink);
-    color: #fff;
-    font-weight: 600;
-    font-size: 15.5px;
-  }
-
-  .btn:disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
-  }
-
-  .btn-quiet {
-    width: 100%;
-    margin-top: 10px;
-    padding: 12px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: #fff;
-    font-weight: 600;
   }
 </style>

@@ -1,5 +1,7 @@
 <script lang="ts">
+  import AddButton from "./components/AddButton.svelte";
   import Settings from "./components/Settings.svelte";
+  import Sheets from "./components/Sheets.svelte";
   import SyncBar from "./components/SyncBar.svelte";
   import TabBar from "./components/TabBar.svelte";
   import UpdateBar from "./components/UpdateBar.svelte";
@@ -19,9 +21,14 @@
   };
 
   const Screen = $derived(screens[app.tab]);
+  const seenBySecond = $derived(app.snapshot?.me === "p2");
 </script>
 
-<div class="shell">
+<div
+  class="shell"
+  style:--mine={seenBySecond ? "var(--plum)" : null}
+  style:--other={seenBySecond ? "var(--pine)" : null}
+>
   {#if app.updateReady}
     <UpdateBar />
   {/if}
@@ -38,6 +45,10 @@
       <p class="wip">Wczytuję dane z arkusza…</p>
     {/if}
   </main>
+  {#if app.snapshot}
+    <AddButton />
+  {/if}
   <TabBar />
   <Settings />
+  <Sheets />
 </div>

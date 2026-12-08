@@ -1,7 +1,16 @@
 import type { BrowserContext, Page, Route } from "@playwright/test";
 import { handle } from "../apps-script/core.ts";
 import { TAB } from "../apps-script/schema.ts";
-import { emptyHousehold, KEY_P1, KEY_P2, memoryServices } from "../apps-script/test-kit.ts";
+import type { CalendarItem } from "../apps-script/calendar.ts";
+import {
+  emptyHousehold,
+  KEY_P1,
+  KEY_P2,
+  memoryServices,
+  OWNER_EMAIL,
+  PARTNER_EMAIL,
+  type HandEvent,
+} from "../apps-script/test-kit.ts";
 import type { Raw } from "../apps-script/workbook.ts";
 
 /**
@@ -10,15 +19,18 @@ import type { Raw } from "../apps-script/workbook.ts";
  * script.googleusercontent.com, but Playwright does not route the request after a fulfilled
  * redirect (it went to the real Google), so the fake answers at once. The real redirect is checked
  * against the live script (AC8). Every other request that leaves the computer is blocked.
+ * The calendar "Dom" is in memory too (`events()`, `addEventByHand()`): Mateusz owns it.
  */
 
-export { KEY_P1, KEY_P2 };
+export { KEY_P1, KEY_P2, OWNER_EMAIL, PARTNER_EMAIL, type HandEvent };
+
+const PORT = Number(process.env.PORT ?? 4310);
 
 export const SCRIPT_ID = "AKfycbE2eFakeScript_0123456789";
 export const BAD_KEY = "c".repeat(64);
 
 export const linkFor = (key: string) =>
-  `http://127.0.0.1:4310/magic-todolist/#/polacz?s=${SCRIPT_ID}&k=${key}`;
+  `http://127.0.0.1:${PORT}/magic-todolist/#/polacz?s=${SCRIPT_ID}&k=${key}`;
 
 /** normal; lose-reply: applies the change but the answer is an HTML error page; down: no answer. */
 export type Mode = "normal" | "lose-reply" | "down";
@@ -87,6 +99,16 @@ export class FakeScript {
 
   rows(tab: string): Raw[][] {
     return this.services.book.dump(tab).slice(1);
+  }
+
+  /** Every event of "Dom" as Google keeps it: tags, colour, and an all-day end on the next day. */
+  events(): CalendarItem[] {
+    return this.services.calendar.all();
+  }
+
+  /** An event someone typed in Google Calendar (OWNER_EMAIL is Mateusz, anyone else Ania). */
+  addEventByHand(event: HandEvent, creatorEmail: string = OWNER_EMAIL): string {
+    return this.services.calendar.addByHand(event, creatorEmail);
   }
 }
 

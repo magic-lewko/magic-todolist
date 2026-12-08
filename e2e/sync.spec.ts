@@ -22,9 +22,11 @@ test("AC5 bez sieci: odhaczenie czeka w telefonie, przetrwa ponowne otwarcie i i
   const box = await connectedOnTasks(page);
   await context.setOffline(true);
   await box.click();
+  await page.getByRole("button", { name: "Pokaż zrobione (1)" }).click();
   await expect(box).toHaveAttribute("aria-checked", "true");
   await expect(bar(page)).toHaveText("Bez sieci: 1 zmiana czeka");
   await page.reload();
+  await page.getByRole("button", { name: "Pokaż zrobione (1)" }).click();
   await expect(box).toHaveAttribute("aria-checked", "true");
   await expect(bar(page)).toHaveText("Bez sieci: 1 zmiana czeka");
   await proof(page, "AC5-bez-sieci");
@@ -46,6 +48,7 @@ test("AC5 arkusz nie odpowiada: pasek to mówi, a odświeżenie nie cofa odhacze
   await box.click();
   await expect(bar(page)).toHaveText("Arkusz nie odpowiada: 1 zmiana czeka");
   await comeBackToApp(page);
+  await page.getByRole("button", { name: "Pokaż zrobione (1)" }).click();
   await expect(box).toHaveAttribute("aria-checked", "true");
   await proof(page, "AC5-arkusz-nie-odpowiada");
 

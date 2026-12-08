@@ -15,9 +15,13 @@ export interface Person {
   name: string;
 }
 
+export type Mode = "solo" | "duo";
+
 export interface Household {
-  mode: "solo" | "duo";
+  mode: Mode;
   people: Person[];
+  /** Shop departments in the order of the shop (Ustawienia, row "dzialy"). */
+  sections: string[];
 }
 
 export interface Task {
@@ -50,14 +54,27 @@ export interface Chore {
   nextTurn: PersonId | null;
 }
 
+/**
+ * An event of the shared Google calendar "Dom". `who` is the person it belongs to, or "both".
+ * A timed event runs from `date start` to `endDate end` (past midnight when endDate is later).
+ * An all-day event has no times and covers `date` to `endDate`, both days included.
+ */
 export interface CalendarEvent {
   id: string;
-  calendar: PersonId | "home";
+  who: Assignee;
   title: string;
   place: string;
   date: IsoDate;
-  start: ClockTime;
-  end: ClockTime;
+  endDate: IsoDate;
+  start: ClockTime | null;
+  end: ClockTime | null;
+}
+
+/** A status set by hand ("Na zakupach") until a local time "YYYY-MM-DD HH:MM". */
+export interface PersonStatus {
+  person: PersonId;
+  label: string;
+  until: string;
 }
 
 export interface Snapshot {
@@ -67,4 +84,7 @@ export interface Snapshot {
   shopping: ShopItem[];
   chores: Chore[];
   events: CalendarEvent[];
+  statuses: PersonStatus[];
+  /** False when the script could not read the "Dom" calendar: events are then missing, not empty. */
+  calendarReady: boolean;
 }
