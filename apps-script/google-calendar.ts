@@ -1,5 +1,6 @@
 /// <reference types="google-apps-script" />
 import type { IsoDate } from "../src/lib/types.ts";
+import { fromApi } from "./calendar-api.ts";
 import {
   TAG_KEYS,
   type CalendarItem,
@@ -57,6 +58,29 @@ function toItem(event: GoogleEvent, zones: Zones): CalendarItem {
   };
 }
 
+/** One request to the Calendar API per 250 events, instead of a call per event field. */
+function listByApi(id: string, from: Date, to: Date, sheetZone: string): CalendarItem[] {
+  const api = typeof Calendar === "undefined" ? undefined : Calendar?.Events;
+  if (!api) throw new Error("The Calendar API service is off in appsscript.json.");
+  const items: CalendarItem[] = [];
+  let pageToken: string | undefined;
+  do {
+    const page = api.list(id, {
+      timeMin: from.toISOString(),
+      timeMax: to.toISOString(),
+      singleEvents: true,
+      maxResults: 250,
+      timeZone: sheetZone,
+      pageToken,
+    });
+    for (const event of page.items ?? []) {
+      if (event.status !== "cancelled") items.push(fromApi(event));
+    }
+    pageToken = page.nextPageToken;
+  } while (pageToken);
+  return items;
+}
+
 function dress(event: GoogleEvent, item: NewItem): void {
   if (item.color) event.setColor(item.color);
   for (const [key, value] of Object.entries(item.tags)) event.setTag(key, value);
@@ -85,11 +109,16 @@ export function googleCalendar(sheetZone: () => string): CalendarPort | null {
   };
   return {
     list(from, to) {
-      const events = open().getEvents(
-        at({ date: from, time: "00:00" }),
-        at({ date: to, time: "00:00" }),
-      );
-      return events.map((item) => toItem(item, zone()));
+      const start = at({ date: from, time: "00:00" });
+      const end = at({ date: to, time: "00:00" });
+      try {
+        return listByApi(id, start, end, zone().sheet);
+      } catch (error) {
+        console.warn("Calendar API failed, reading event by event", error);
+        return open()
+          .getEvents(start, end)
+          .map((item) => toItem(item, zone()));
+      }
     },
     get(eventId) {
       const found = event(eventId);

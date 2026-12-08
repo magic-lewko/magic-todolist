@@ -2,7 +2,10 @@ import { MESSAGES } from "./connect.ts";
 import type { Problem } from "./sheet-sync.ts";
 import { waitingChanges } from "./text.ts";
 
-/** The line above the screen about saving to the sheet. Nothing when everything is saved. */
+/**
+ * The line above the screen about saving to the sheet: only when something is wrong. A normal save
+ * takes a few seconds and says nothing, so the screen does not jump after every tap.
+ */
 
 export interface SyncView {
   source: "demo" | "sheet";
@@ -40,6 +43,5 @@ export function syncMessage(view: SyncView): SyncMessage | null {
   const network = connectionMessage(view);
   if (network !== undefined) return network;
   if (view.notice) return { text: view.notice, tone: "warn" };
-  if (view.pending > 0) return { text: "Zapisuję w arkuszu…", tone: "quiet" };
   return null;
 }

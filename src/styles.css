@@ -38,6 +38,7 @@ body {
   margin: 0;
   color: var(--ink);
   font: 15px/1.5 var(--ui);
+  overflow-wrap: anywhere;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -244,7 +245,8 @@ dialog.sheet::backdrop {
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  font: 15px var(--ui);
+  /* 16px: iPhone zooms the page into a smaller field and then it slides sideways. */
+  font: 16px var(--ui);
 }
 
 .error {
