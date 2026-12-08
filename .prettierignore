@@ -7,3 +7,4 @@ public/*.png
 .msa
 .claude
 .playwright-mcp
+apps-script/dist

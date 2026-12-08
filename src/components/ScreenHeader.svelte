@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { app } from "../lib/app.svelte.ts";
   import type { Snapshot } from "../lib/types.ts";
 
   let { sub, title, snapshot }: { sub: string; title: string; snapshot: Snapshot } = $props();
@@ -11,7 +12,13 @@
     <p class="screen-sub">{sub}</p>
     <h1>{title}</h1>
   </div>
-  {#if me}
-    <span class="avatar" role="img" aria-label={me.name} title={me.name}>{me.name.charAt(0)}</span>
-  {/if}
+  <button
+    type="button"
+    class="avatar"
+    aria-label="Ustawienia"
+    title="Ustawienia"
+    onclick={() => (app.settingsOpen = true)}
+  >
+    {me ? me.name.charAt(0) : "?"}
+  </button>
 </header>

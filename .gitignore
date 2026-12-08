@@ -5,3 +5,7 @@ test-results/
 playwright-report/
 .playwright-mcp/
 .claude/settings.local.json
+# Apps Script project of this computer: script id, deployment id and the built bundle.
+.clasp.json
+apps-script/dist/
+apps-script/deployment.local.json

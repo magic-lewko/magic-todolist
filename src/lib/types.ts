@@ -1,5 +1,5 @@
 /**
- * Data shapes shared by the app, the demo and (from T2) the sheet script.
+ * Data shapes shared by the app, the demo and the sheet script (apps-script/).
  * Dates are plain text "YYYY-MM-DD" and times "HH:MM" in local time, never Date objects,
  * so that the sheet and time zones cannot shift them.
  */
@@ -45,9 +45,9 @@ export interface Chore {
   id: string;
   name: string;
   everyDays: number;
-  lastDone: IsoDate;
-  lastBy: PersonId;
-  nextTurn: PersonId;
+  lastDone: IsoDate | null;
+  lastBy: PersonId | null;
+  nextTurn: PersonId | null;
 }
 
 export interface CalendarEvent {

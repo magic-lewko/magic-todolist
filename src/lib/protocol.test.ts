@@ -3,7 +3,7 @@ import { encodeRequest, newId, PROTOCOL_VERSION, readReply } from "./protocol.ts
 
 describe("encodeRequest", () => {
   it("puts the protocol version and the key in the body", () => {
-    const body = JSON.parse(encodeRequest({ key: "secret", action: "load" }));
+    const body = JSON.parse(encodeRequest("secret", { action: "load" }));
     expect(body).toEqual({ v: PROTOCOL_VERSION, key: "secret", action: "load" });
   });
 });
@@ -27,10 +27,22 @@ describe("readReply", () => {
     expect(readReply("null")).toEqual({ kind: "retry", reason: "unknown-shape" });
   });
 
-  it("passes on a refusal from the script", () => {
-    expect(readReply('{"ok":false,"v":1,"error":"bad-key"}')).toEqual({
+  it("tells a wrong key apart from other refusals", () => {
+    expect(readReply('{"ok":false,"v":1,"error":"bad-key"}')).toEqual({ kind: "unauthorized" });
+    expect(readReply('{"ok":false,"v":1,"error":"bad-request"}')).toEqual({
       kind: "rejected",
-      error: "bad-key",
+      error: "bad-request",
+    });
+  });
+
+  it("treats a busy or crashed script as try-again", () => {
+    expect(readReply('{"ok":false,"v":1,"error":"busy"}')).toEqual({
+      kind: "retry",
+      reason: "busy",
+    });
+    expect(readReply('{"ok":false,"v":1,"error":"internal"}')).toEqual({
+      kind: "retry",
+      reason: "internal",
     });
   });
 

@@ -17,7 +17,15 @@ pnpm check:fast       # the same without the build (the Stop hook runs it)
 pnpm test:e2e         # Playwright on the built app, video of every test in test-results/
 pnpm icons            # only when public/icon.svg changes
 bash deploy.sh        # build and publish to https://magic-lewko.github.io/magic-todolist/
+pnpm script:build     # bundle apps-script/ into apps-script/dist/Code.js (no upload)
+pnpm script:deploy    # build, clasp push, redeploy the web app under the same address
 ```
+
+The sheet script lives in `apps-script/` (TypeScript, bundled by esbuild into one IIFE plus
+top-level functions). `pnpm script:deploy` needs `pnpm exec clasp login` once on this computer
+(the user's private Google account) and the Apps Script API turned on. Its first run creates the
+"Dom" sheet; then the user runs "setup" once in the script editor to grant access, and the "Dom"
+menu in the sheet gives each person their link.
 
 ## Decisions
 
@@ -49,6 +57,15 @@ bash deploy.sh        # build and publish to https://magic-lewko.github.io/magic
   you are about to deploy without rebuilding (deploy.sh always rebuilds).
 - Playwright routes do not see requests the service worker answers from its cache. The tests
   rely on that to prove the start from the cache.
+- Playwright does not route the request that follows a fulfilled 302: the browser sends it to the
+  real host. So `e2e/fake-script.ts` answers the script POST with 200 at once and blocks every
+  request that leaves 127.0.0.1. The real Google redirect is checked only against the live script.
+- `.clasp.json` (script id) and `apps-script/deployment.local.json` (web app id) are local and
+  ignored. The web app id is baked into the bundle, so the links of the "Dom" menu point at it.
+  Never commit them, print them on proof pages, or put a person's key anywhere.
+- The "Historia" tab is part of the logic: the script reads its last 5000 rows to skip changes
+  sent twice ("zmiana") and to refuse a change older than the last change of a field ("czas",
+  "pola"). Nobody clears it by hand.
 
 ## Delivery
 
