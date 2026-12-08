@@ -41,7 +41,8 @@ describe("SheetSync", () => {
     expect(await phoneA.sync.sync()).toBe(false);
     expect(status(services)).toBe("zrobione");
     expect(phoneA.last()).toMatchObject({ pending: 1, problem: null });
-    expect(phoneA.net.calls.at(-1)?.action).toBe("load");
+    expect(phoneA.net.calls.at(-1)?.action).toBe("apply");
+    expect(phoneA.last().snapshot).toMatchObject({ calendarReady: false });
 
     services.calendar.failing = false;
     await phoneA.sync.sync();
@@ -61,7 +62,7 @@ describe("SheetSync", () => {
     expect(status(services)).toBe("do zrobienia");
   });
 
-  it("sends the queue when the network is back, then reads the sheet", async () => {
+  it("sends the queue when the network is back and shows the sheet from that answer", async () => {
     const services = sheet();
     const phoneA = await connected(services);
     phoneA.net.state = "down";
@@ -70,7 +71,7 @@ describe("SheetSync", () => {
     expect(await phoneA.sync.sync()).toBe(false);
     expect(phoneA.last()).toMatchObject({ pending: 0, problem: null });
     expect(status(services)).toBe("zrobione");
-    expect(phoneA.net.calls.map((body) => body.action)).toEqual(["load", "apply", "load"]);
+    expect(phoneA.net.calls.map((body) => body.action)).toEqual(["load", "apply"]);
   });
 
   it("does not read the sheet before the waiting changes are sent", async () => {
@@ -151,7 +152,7 @@ describe("SheetSync", () => {
     await phoneA.tick("z-2", 1);
     answer();
     await sending;
-    expect(phoneA.net.calls.map((body) => body.action)).toEqual(["load", "apply", "apply", "load"]);
+    expect(phoneA.net.calls.map((body) => body.action)).toEqual(["load", "apply", "apply"]);
     expect(phoneA.last()).toMatchObject({ pending: 0 });
     expect(history(services).map((row) => row[2])).toEqual(["zrobione", "przywrócone"]);
   });

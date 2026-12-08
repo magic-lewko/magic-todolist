@@ -93,10 +93,14 @@ export class SheetSync {
     });
   }
 
-  /** Sends the waiting changes, then reads the sheet. True when it is worth trying again soon. */
+  /**
+   * Sends the waiting changes, then reads the sheet, unless the answer to the send already brought
+   * fresh data. True when it is worth trying again soon.
+   */
   sync(): Promise<boolean> {
     return this.#locks.send(async () => {
-      this.#problem = (await this.#flush()) ?? (await this.#load());
+      const sent = { fresh: false };
+      this.#problem = (await this.#flush(sent)) ?? (sent.fresh ? null : await this.#load());
       await this.#locks.queue(() => this.#emit());
       return this.#problem === "offline" || this.#problem === "unreachable";
     });
@@ -112,7 +116,7 @@ export class SheetSync {
   }
 
   /** Changes the script keeps for later (the calendar is down) stay queued but do not stop the rest. */
-  async #flush(): Promise<Problem | null> {
+  async #flush(sent: { fresh: boolean }): Promise<Problem | null> {
     const later = new Set<string>();
     for (;;) {
       const queue = await this.#locks.queue(() => this.#queue());
@@ -130,6 +134,7 @@ export class SheetSync {
       for (const id of reply.data.later ?? []) later.add(id);
       if (conflicts.length > 0) this.#notice = CONFLICT_NOTICE;
       await this.#settle(settled, snapshot);
+      sent.fresh = true;
       if (!batch.some((change) => settled.has(change.id) || later.has(change.id))) {
         return "unreachable";
       }

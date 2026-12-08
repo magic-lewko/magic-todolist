@@ -75,7 +75,7 @@ describe("texts", () => {
     expect(dayLabel("2026-12-24", "2026-12-08")).toBe("24 grudnia");
   });
 
-  it("shows the sync line only when something waits or failed", () => {
+  it("shows the sync line only when something is wrong, not during a normal save", () => {
     const view: SyncView = {
       source: "sheet",
       online: true,
@@ -84,6 +84,7 @@ describe("texts", () => {
       notice: null,
     };
     expect(syncMessage(view)).toBeNull();
+    expect(syncMessage({ ...view, pending: 1 })).toBeNull();
     expect(syncMessage({ ...view, source: "demo", pending: 2 })).toBeNull();
     expect(syncMessage({ ...view, online: false, pending: 1 })?.text).toBe(
       "Bez sieci: 1 zmiana czeka",
