@@ -1,4 +1,5 @@
-import type { CellValue, TableName } from "../src/lib/protocol.ts";
+import type { CellValue, SheetTable } from "../src/lib/protocol.ts";
+import { parseSections } from "../src/lib/sections.ts";
 import type { Household, Person, PersonId, Snapshot } from "../src/lib/types.ts";
 import type { Context } from "./codecs.ts";
 import { TAB, TABLES, type TableSpec } from "./schema.ts";
@@ -40,7 +41,8 @@ export function readHousehold(book: Workbook): Household {
     id,
     name: settings.get(setting) || `Osoba ${index + 1}`,
   }));
-  return { mode: settings.get("tryb") === "solo" ? "solo" : "duo", people };
+  const sections = parseSections(settings.get("dzialy") ?? "");
+  return { mode: settings.get("tryb") === "solo" ? "solo" : "duo", people, sections };
 }
 
 export function rowItem(spec: TableSpec, tab: Tab, row: Raw[], context: Context): Item {
@@ -90,7 +92,7 @@ export function readSnapshot(
   me: PersonId,
   newId: (prefix: string) => string,
 ): Snapshot {
-  const table = (name: TableName) => readTable(book, TABLES[name], context, newId);
+  const table = (name: SheetTable) => readTable(book, TABLES[name], context, newId);
   return {
     household,
     me,
@@ -98,5 +100,7 @@ export function readSnapshot(
     shopping: table("shopping") as unknown as Snapshot["shopping"],
     chores: table("chores") as unknown as Snapshot["chores"],
     events: [],
+    statuses: [],
+    calendarReady: false,
   };
 }

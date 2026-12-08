@@ -18,6 +18,7 @@ pnpm test:e2e         # Playwright on the built app, video of every test in test
 pnpm icons            # only when public/icon.svg changes
 bash deploy.sh        # build and publish to https://magic-lewko.github.io/magic-todolist/
 pnpm script:build     # bundle apps-script/ into apps-script/dist/Code.js (no upload)
+pnpm script:push      # build and clasp push only (the sheet menu runs it; phones keep the old version)
 pnpm script:deploy    # build, clasp push, redeploy the web app under the same address
 ```
 
@@ -63,6 +64,15 @@ menu in the sheet gives each person their link.
 - `.clasp.json` (script id) and `apps-script/deployment.local.json` (web app id) are local and
   ignored. The web app id is baked into the bundle, so the links of the "Dom" menu point at it.
   Never commit them, print them on proof pages, or put a person's key anywhere.
+- A new Google scope (T6 added Calendar) needs this order: `pnpm script:push`, the user runs Dom ->
+  "Przygotuj arkusz" and accepts, only then `pnpm script:deploy` and `bash deploy.sh`. A new
+  deployment before the consent breaks every phone until someone accepts.
+- Calendar "Dom" (one shared calendar, made by "Przygotuj arkusz", its id in the script property
+  `calendar_id`): the person of an event is the tag `mtl_who`, else its colour (7 p1, 3 p2, 5
+  both), else its creator (the owner is p1). A task with a time has its own event (`mtl_task` tag,
+  id in the "wydarzenie" column); the script moves or deletes it after every change of the task.
+  Events it could not delete wait in Ustawienia `wydarzenia_do_usuniecia`; new events wait on the
+  phone ("later") while the calendar is down.
 - The "Historia" tab is part of the logic: the script reads its last 5000 rows to skip changes
   sent twice ("zmiana") and to refuse a change older than the last change of a field ("czas",
   "pola"). Nobody clears it by hand.

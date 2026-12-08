@@ -64,3 +64,9 @@ export function dayLabel(date: IsoDate, today: IsoDate): string {
   const value = parse(date);
   return `${value.getDate()} ${MONTHS[value.getMonth()]}`;
 }
+
+/** Local "YYYY-MM-DD HH:MM", the form of the end of a status set by hand. */
+export function localDateTime(date: Date): string {
+  const time = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  return `${toIsoDate(date)} ${time}`;
+}

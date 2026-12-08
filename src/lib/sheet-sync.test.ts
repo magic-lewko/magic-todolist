@@ -1,9 +1,54 @@
 import { describe, expect, it, vi } from "vitest";
 import { KEY_P2 } from "../../apps-script/test-kit.ts";
-import { CONFLICT_NOTICE } from "./sheet-sync.ts";
+import { createEvent } from "./actions.ts";
+import { DEFAULT_SECTIONS } from "./sections.ts";
+import { CONFLICT_NOTICE, SHEET_SNAPSHOT_KEY } from "./sheet-sync.ts";
 import { connected, history, sheet, status } from "./test-phone.ts";
 
 describe("SheetSync", () => {
+  it("shows the data saved by the T2 app after the update, also without network", async () => {
+    const services = sheet();
+    const phoneA = await connected(services);
+    const saved = phoneA.store.data.get(SHEET_SNAPSHOT_KEY) as {
+      snapshot: { statuses?: unknown; calendarReady?: unknown; household: { sections?: unknown } };
+    };
+    delete saved.snapshot.statuses;
+    delete saved.snapshot.calendarReady;
+    delete saved.snapshot.household.sections;
+    phoneA.net.state = "down";
+    await phoneA.sync.open();
+    expect(phoneA.last().snapshot).toMatchObject({ statuses: [], calendarReady: false });
+    expect(phoneA.last().snapshot?.household.sections).toEqual(DEFAULT_SECTIONS);
+    expect(phoneA.last().snapshot?.tasks.map((task) => task.title)).toEqual(["Kran"]);
+  });
+
+  it("keeps an event while the calendar is down, sends the rest and still reads the sheet", async () => {
+    const services = sheet();
+    const phoneA = await connected(services);
+    services.calendar.failing = true;
+    services.log = vi.fn();
+    const event = {
+      who: "p1",
+      title: "Dentysta",
+      place: "",
+      start: "15:30",
+      end: "16:30",
+    } as const;
+    const day = { date: "2026-12-09", endDate: "2026-12-09" };
+    const at = { id: "z-event", at: "2026-12-08T09:00:00.000Z" };
+    await phoneA.sync.change(createEvent("e-1", { ...event, ...day }, at));
+    await phoneA.tick("z-1", 1);
+    expect(await phoneA.sync.sync()).toBe(false);
+    expect(status(services)).toBe("zrobione");
+    expect(phoneA.last()).toMatchObject({ pending: 1, problem: null });
+    expect(phoneA.net.calls.at(-1)?.action).toBe("load");
+
+    services.calendar.failing = false;
+    await phoneA.sync.sync();
+    expect(phoneA.last()).toMatchObject({ pending: 0, problem: null });
+    expect(services.calendar.all().map((item) => item.title)).toEqual(["Dentysta"]);
+  });
+
   it("shows a tick at once and keeps it while there is no network", async () => {
     const services = sheet();
     const phoneA = await connected(services);

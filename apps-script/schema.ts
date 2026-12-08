@@ -1,4 +1,5 @@
-import type { CellValue, TableName } from "../src/lib/protocol.ts";
+import type { CellValue, SheetTable } from "../src/lib/protocol.ts";
+import { addDays } from "../src/lib/dates.ts";
 import {
   readAssignee,
   readCount,
@@ -41,6 +42,7 @@ export const HEADERS: Record<string, string[]> = {
     "w_kalendarzu",
     "zmienil",
     "zmieniono",
+    "wydarzenie",
   ],
   [TAB.shopping]: ["id", "produkt", "ilosc", "dzial", "kupione", "dodal"],
   [TAB.chores]: [
@@ -64,6 +66,13 @@ export interface Field {
   write?(value: CellValue, context: Context): Raw;
 }
 
+/** Columns the script fills from other fields, as text (no formulas: they break appending rows). */
+export interface Derived {
+  /** The fields whose change fills the columns again. */
+  from: string[];
+  cells(item: Record<string, CellValue>): Record<string, Raw>;
+}
+
 export interface TableSpec {
   tab: string;
   idPrefix: string;
@@ -73,18 +82,24 @@ export interface TableSpec {
   changedAt?: string;
   /** Column the script fills when a row is created. */
   addedBy?: string;
+  derived?: Derived;
 }
 
 const text = (column: string): Field => ({ column, read: readText, write: writeText });
 const date = (column: string): Field => ({ column, read: readDate, write: writeDate });
-const person = (column: string): Field => ({ column, read: readPerson, write: writePerson });
+/** Empty for nobody: a chore that was never done has no "ostatnio_kto". */
+const person = (column: string): Field => ({
+  column,
+  read: readPerson,
+  write: (value, context) => (value === null ? "" : writePerson(value, context)),
+});
 const flag = (column: string, yes: string, no: string): Field => ({
   column,
   read: (raw) => readFlag(raw, yes),
   write: (value) => writeFlag(value, yes, no),
 });
 
-export const TABLES: Record<TableName, TableSpec> = {
+export const TABLES: Record<SheetTable, TableSpec> = {
   tasks: {
     tab: TAB.tasks,
     idPrefix: "t",
@@ -122,6 +137,12 @@ export const TABLES: Record<TableName, TableSpec> = {
       lastDone: date("ostatnio"),
       lastBy: person("ostatnio_kto"),
       nextTurn: person("nastepna_kolej"),
+    },
+    derived: {
+      from: ["lastDone", "everyDays"],
+      cells: ({ lastDone, everyDays }) => ({
+        termin: typeof lastDone === "string" ? addDays(lastDone, Number(everyDays)) : "",
+      }),
     },
   },
 };

@@ -1,12 +1,19 @@
 import { expect, test } from "@playwright/test";
 import { proof } from "./helpers.ts";
+import { monthTitle } from "../src/lib/calendar.ts";
+import { today } from "../src/lib/dates.ts";
 
 const TABS = [
-  { label: "Dziś", hash: "#/dzis", sub: "3 do zrobienia na dziś" },
+  { label: "Dziś", hash: "#/dzis", sub: "Dzień dobry" },
   { label: "Zadania", hash: "#/zadania", title: "Zadania", sub: "9 do zrobienia" },
   { label: "Zakupy", hash: "#/zakupy", title: "Zakupy", sub: "7 rzeczy do kupienia" },
-  { label: "Obowiązki", hash: "#/obowiazki", title: "Obowiązki", sub: "2 obowiązki na dziś" },
-  { label: "Kalendarz", hash: "#/kalendarz", title: "Kalendarz", sub: "5 wydarzeń dziś" },
+  {
+    label: "Obowiązki",
+    hash: "#/obowiazki",
+    title: "Obowiązki",
+    sub: "Twoja kolej: 3 w ciągu 2 dni",
+  },
+  { label: "Kalendarz", hash: "#/kalendarz", title: "Kalendarz", sub: monthTitle(today()) },
 ];
 
 test("AC1 zakładki: pasek z 5 zakładkami zmienia ekran i adres, odświeżenie zostawia zakładkę", async ({
@@ -37,6 +44,9 @@ test("AC1 zakładki: pasek z 5 zakładkami zmienia ekran i adres, odświeżenie 
 test("AC2 demo: nagłówki pokazują liczby z przykładowych danych, napis mówi o trybie demo", async ({
   page,
 }) => {
+  const morning = new Date();
+  morning.setHours(10, 0, 0, 0);
+  await page.clock.install({ time: morning });
   await page.goto("./");
   await expect(
     page.getByText("Tryb demo: przykładowe dane, nic nie trafia do Google."),

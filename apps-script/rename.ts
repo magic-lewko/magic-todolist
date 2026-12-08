@@ -13,6 +13,7 @@ const PERSON_COLUMNS: Record<string, string[]> = {
   [TAB.tasks]: ["kto", "zmienil"],
   [TAB.shopping]: ["dodal"],
   [TAB.chores]: ["ostatnio_kto", "nastepna_kolej"],
+  [TAB.status]: ["osoba"],
 };
 
 export interface Rename {

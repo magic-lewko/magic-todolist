@@ -15,6 +15,7 @@ const ENTRY_POINTS = [
   "onEdit",
   "setup",
   "showLinks",
+  "showCalendarHelp",
   "replaceLinkPerson1",
   "replaceLinkPerson2",
 ];

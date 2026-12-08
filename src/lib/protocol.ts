@@ -16,7 +16,15 @@ import type { Snapshot } from "./types.ts";
 
 export const PROTOCOL_VERSION = 1;
 
-export type TableName = "tasks" | "shopping" | "chores";
+/** Rows of the sheet. */
+export type SheetTable = "tasks" | "shopping" | "chores";
+
+/**
+ * Besides the sheet rows: "events" are events of the "Dom" calendar (create only), "status" has one
+ * row per person (rowId = person id, values label and until; empty label = back to the calendar),
+ * and "settings" has the single row "mode" with the value `mode`.
+ */
+export type TableName = SheetTable | "events" | "status" | "settings";
 
 export type CellValue = string | number | boolean | null;
 
@@ -42,6 +50,8 @@ export interface UpdateChange extends ChangeBase {
 
 export interface DeleteChange extends ChangeBase {
   action: "delete";
+  /** When given, the row is deleted only if it still has these values. */
+  from?: FieldValues;
 }
 
 export type Change = CreateChange | UpdateChange | DeleteChange;
@@ -54,6 +64,8 @@ export interface ApplyResult {
   applied: string[];
   skipped: string[];
   conflicts: string[];
+  /** Waiting for the calendar "Dom" (missing or failing): the phone keeps them and sends them later. */
+  later?: string[];
   snapshot: Snapshot;
 }
 

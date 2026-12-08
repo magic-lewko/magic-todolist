@@ -107,6 +107,7 @@ test("AC4 zapis: odhaczenie trafia do arkusza z osobą, czasem i wpisem w histor
   await page.getByRole("button", { name: "Zamknij" }).click();
   const box = page.getByRole("checkbox", { name: "Naprawić kran" });
   await box.click();
+  await page.getByRole("button", { name: "Pokaż zrobione (1)" }).click();
   await expect(box).toHaveAttribute("aria-checked", "true");
   await expect.poll(() => fake.rows(TAB.tasks)[0][5]).toBe("zrobione");
   const row = fake.rows(TAB.tasks)[0];

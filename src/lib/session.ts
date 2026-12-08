@@ -1,11 +1,11 @@
 import { app } from "./app.svelte.ts";
 import type { KeyValueStore } from "./backend.ts";
-import { toggleTask } from "./changes.ts";
+import { toggleTask, type Stamp } from "./actions.ts";
 import { connect, disconnect } from "./connect.ts";
 import { isConnectLink, type Connection, type LinkParts } from "./connection.ts";
 import { DemoBackend } from "./demo-backend.ts";
 import { webLock } from "./locks.ts";
-import { newId } from "./protocol.ts";
+import { newId, type Change } from "./protocol.ts";
 import { CONNECTION_KEY, SheetSync, type SyncLocks, type SyncState } from "./sheet-sync.ts";
 import { startSyncLoop, type SyncLoop } from "./sync-loop.ts";
 import { hashFor } from "./tabs.ts";
@@ -75,14 +75,28 @@ export async function startSession(phoneStore: KeyValueStore): Promise<void> {
   }
 }
 
-export async function toggle(task: Task): Promise<void> {
-  const change = toggleTask(task, newId("z"), new Date());
-  if (sheet) {
-    await sheet.change(change);
-    loop?.now();
-  } else if (demo) {
-    app.snapshot = await demo.apply(change);
+/** A fresh change id and the time now, for the builders in actions.ts. */
+export function stamp(): Stamp {
+  return { id: newId("z"), at: new Date().toISOString() };
+}
+
+/** A new row id made on the phone, for example "t-…" for a task. */
+export function rowId(prefix: string): string {
+  return newId(prefix);
+}
+
+/** Shows the changes at once and sends them to the sheet (in the demo: keeps them on the phone). */
+export async function perform(...changes: (Change | null)[]): Promise<void> {
+  const real = changes.filter((change): change is Change => change !== null);
+  for (const change of real) {
+    if (sheet) await sheet.change(change);
+    else if (demo) app.snapshot = await demo.apply(change);
   }
+  if (real.length > 0) loop?.now();
+}
+
+export function toggle(task: Task): Promise<void> {
+  return perform(toggleTask(task, newId("z"), new Date()));
 }
 
 /** Runs after any send in progress, with the old sync stopped, so it cannot write back old data. */
