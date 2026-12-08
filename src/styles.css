@@ -119,6 +119,8 @@ button {
   width: 32px;
   height: 32px;
   border-radius: 50%;
+  border: 0;
+  padding: 0;
   background: var(--pine);
   color: #fff;
   font: 600 14px/1 var(--num);

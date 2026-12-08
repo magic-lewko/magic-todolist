@@ -1,50 +1,88 @@
+import type { Snapshot } from "./types.ts";
+
 /**
- * Contract between the app and the Apps Script web app next to the sheet (the script comes in T2).
+ * Contract between the app and the Apps Script web app next to the sheet (apps-script/).
  *
  * - One POST with Content-Type text/plain: a web app has no OPTIONS handler, so anything that needs a
  *   CORS preflight (JSON content type, custom headers) fails.
- * - The household key travels in the body, never in a header or in the URL.
+ * - The person's key travels in the body, never in a header or in the URL.
  * - Apps Script answers HTTP 200 even when the script crashes or hits a quota, and then the body is HTML.
  *   So only our own JSON counts as an answer; anything else means "try again later", never "saved".
- * - Every change carries an id made on the phone, so sending the same change twice is harmless.
+ * - Every change carries an id made on the phone. The script remembers applied ids in the history tab,
+ *   so sending the same change twice is harmless.
+ * - An update carries the values the fields had on the phone (`from`). The script writes it only when the
+ *   sheet still has them, so a change sent late cannot undo a newer change of the other person.
  */
 
 export const PROTOCOL_VERSION = 1;
 
-export type TableName = "tasks" | "shopping" | "chores" | "status" | "settings";
+export type TableName = "tasks" | "shopping" | "chores";
 
 export type CellValue = string | number | boolean | null;
 
-export interface Change {
+export type FieldValues = Record<string, CellValue>;
+
+interface ChangeBase {
   id: string;
   table: TableName;
   rowId: string;
-  action: "put" | "delete";
-  values?: Record<string, CellValue>;
   at: string;
 }
 
-export interface ScriptRequest {
-  v: number;
-  key: string;
-  action: "load" | "apply";
-  changes?: Change[];
+export interface CreateChange extends ChangeBase {
+  action: "create";
+  values: FieldValues;
 }
+
+export interface UpdateChange extends ChangeBase {
+  action: "update";
+  values: FieldValues;
+  from: FieldValues;
+}
+
+export interface DeleteChange extends ChangeBase {
+  action: "delete";
+}
+
+export type Change = CreateChange | UpdateChange | DeleteChange;
+
+export type RequestBody = { action: "load" } | { action: "apply"; changes: Change[] };
+
+export type ScriptRequest = RequestBody & { v: number; key: string };
+
+export interface ApplyResult {
+  applied: string[];
+  skipped: string[];
+  conflicts: string[];
+  snapshot: Snapshot;
+}
+
+export type ErrorCode = "bad-key" | "busy" | "bad-request" | "internal";
 
 export type ScriptReply<T> =
   | { kind: "ok"; data: T }
+  | { kind: "unauthorized" }
   | { kind: "rejected"; error: string }
   | { kind: "retry"; reason: string }
   | { kind: "outdated"; scriptVersion: number };
 
+const RETRY_ERRORS: ReadonlySet<string> = new Set<ErrorCode>(["busy", "internal"]);
+
 export const REQUEST_HEADERS = { "Content-Type": "text/plain;charset=utf-8" } as const;
 
-export function encodeRequest(request: Omit<ScriptRequest, "v">): string {
-  return JSON.stringify({ v: PROTOCOL_VERSION, ...request });
+export function encodeRequest(key: string, body: RequestBody): string {
+  return JSON.stringify({ v: PROTOCOL_VERSION, key, ...body });
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function refusal<T>(error: unknown): ScriptReply<T> {
+  const code = typeof error === "string" ? error : "unknown";
+  if (code === "bad-key") return { kind: "unauthorized" };
+  if (RETRY_ERRORS.has(code)) return { kind: "retry", reason: code };
+  return { kind: "rejected", error: code };
 }
 
 export function readReply<T>(body: string): ScriptReply<T> {
@@ -58,9 +96,7 @@ export function readReply<T>(body: string): ScriptReply<T> {
     return { kind: "retry", reason: "unknown-shape" };
   }
   if (parsed.v !== PROTOCOL_VERSION) return { kind: "outdated", scriptVersion: parsed.v };
-  if (!parsed.ok) {
-    return { kind: "rejected", error: typeof parsed.error === "string" ? parsed.error : "unknown" };
-  }
+  if (!parsed.ok) return refusal(parsed.error);
   return { kind: "ok", data: parsed.data as T };
 }
 

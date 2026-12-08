@@ -1,13 +1,20 @@
-import type { Backend } from "./backend.ts";
+import type { Problem } from "./sheet-sync.ts";
 import { hashFor, tabFromHash, type TabId } from "./tabs.ts";
 import type { Snapshot } from "./types.ts";
 
 class AppState {
   tab = $state<TabId>(tabFromHash(location.hash));
   snapshot = $state<Snapshot | null>(null);
-  source = $state<Backend["kind"]>("demo");
+  source = $state<"demo" | "sheet">("demo");
   loadError = $state<string | null>(null);
   updateReady = $state(false);
+  online = $state(navigator.onLine);
+  pending = $state(0);
+  problem = $state<Problem | null>(null);
+  notice = $state<string | null>(null);
+  settingsOpen = $state(false);
+  connecting = $state(false);
+  connectMessage = $state<string | null>(null);
 }
 
 export const app = new AppState();
@@ -17,14 +24,6 @@ export function startRouting(): void {
   window.addEventListener("hashchange", () => {
     app.tab = tabFromHash(location.hash);
   });
-}
-
-export async function loadData(backend: Backend): Promise<void> {
-  app.source = backend.kind;
-  try {
-    app.snapshot = await backend.load();
-    app.loadError = null;
-  } catch {
-    app.loadError = "Nie udało się wczytać danych. Odśwież aplikację.";
-  }
+  window.addEventListener("online", () => (app.online = true));
+  window.addEventListener("offline", () => (app.online = false));
 }

@@ -6,7 +6,15 @@ import globals from "globals";
 
 export default tseslint.config(
   {
-    ignores: ["dist", "test-results", "playwright-report", ".msa", ".claude", ".playwright-mcp"],
+    ignores: [
+      "dist",
+      "apps-script/dist",
+      "test-results",
+      "playwright-report",
+      ".msa",
+      ".claude",
+      ".playwright-mcp",
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.strict,

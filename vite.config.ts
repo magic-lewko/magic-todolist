@@ -6,5 +6,5 @@ export default defineConfig({
   plugins: [svelte()],
   clearScreen: false,
   server: { host: "127.0.0.1", port: 4300, strictPort: true },
-  test: { include: ["src/**/*.test.ts"] },
+  test: { include: ["src/**/*.test.ts", "apps-script/**/*.test.ts"] },
 });

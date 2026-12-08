@@ -13,14 +13,19 @@
     "format": "prettier --write .",
     "check:fast": "svelte-check --fail-on-warnings && eslint . --max-warnings 0 && prettier --check . && vitest run",
     "check": "svelte-check --fail-on-warnings && eslint . --max-warnings 0 && prettier --check . && vitest run && node scripts/build.ts",
-    "icons": "node scripts/icons.ts"
+    "icons": "node scripts/icons.ts",
+    "script:build": "node scripts/build-script.ts",
+    "script:deploy": "node scripts/deploy-script.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@google/clasp": "3.4.1",
     "@playwright/test": "^1.65.2",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tsconfig/svelte": "^5.0.9",
+    "@types/google-apps-script": "^2.0.18",
     "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-svelte": "^3.24.1",

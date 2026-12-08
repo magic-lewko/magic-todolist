@@ -1,17 +1,23 @@
 import { mount } from "svelte";
 import App from "./App.svelte";
 import "./styles.css";
-import { app, loadData, startRouting } from "./lib/app.svelte.ts";
+import { app, startRouting } from "./lib/app.svelte.ts";
 import { askForPersistentStorage, indexedDbStore } from "./lib/db.ts";
-import { DemoBackend } from "./lib/demo-backend.ts";
+import { connectWith, startSession, takeLinkFromAddress, watchForLinks } from "./lib/session.ts";
 import { registerServiceWorker } from "./lib/sw-client.ts";
 
 const target = document.getElementById("app");
 if (!target) throw new Error("Missing #app in index.html");
 
+const link = takeLinkFromAddress();
 startRouting();
+watchForLinks();
 void askForPersistentStorage();
-void loadData(new DemoBackend(indexedDbStore()));
+void startSession(indexedDbStore()).then(() => {
+  if (!link) return;
+  app.settingsOpen = true;
+  void connectWith(link);
+});
 if (import.meta.env.PROD) {
   void registerServiceWorker(() => {
     app.updateReady = true;

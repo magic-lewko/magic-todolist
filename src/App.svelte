@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Settings from "./components/Settings.svelte";
+  import SyncBar from "./components/SyncBar.svelte";
   import TabBar from "./components/TabBar.svelte";
   import UpdateBar from "./components/UpdateBar.svelte";
   import { app } from "./lib/app.svelte.ts";
@@ -26,12 +28,16 @@
   {#if app.source === "demo"}
     <p class="demo-note">Tryb demo: przykładowe dane, nic nie trafia do Google.</p>
   {/if}
+  <SyncBar />
   <main class="content">
     {#if app.snapshot}
       <Screen snapshot={app.snapshot} />
     {:else if app.loadError}
       <p class="wip">{app.loadError}</p>
+    {:else if app.source === "sheet"}
+      <p class="wip">Wczytuję dane z arkusza…</p>
     {/if}
   </main>
   <TabBar />
+  <Settings />
 </div>

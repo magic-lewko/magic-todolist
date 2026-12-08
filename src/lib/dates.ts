@@ -54,3 +54,13 @@ export function longDate(date: IsoDate): string {
   const weekday = WEEKDAYS[value.getDay()];
   return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}, ${value.getDate()} ${MONTHS[value.getMonth()]}`;
 }
+
+/** "dziś", "jutro", "wczoraj" or "12 grudnia". */
+export function dayLabel(date: IsoDate, today: IsoDate): string {
+  const distance = daysBetween(today, date);
+  if (distance === 0) return "dziś";
+  if (distance === 1) return "jutro";
+  if (distance === -1) return "wczoraj";
+  const value = parse(date);
+  return `${value.getDate()} ${MONTHS[value.getMonth()]}`;
+}

@@ -1,9 +1,11 @@
+import type { Change } from "./protocol.ts";
 import type { Snapshot } from "./types.ts";
 
-/** Where the household data comes from: the demo on the phone now, the sheet script from T2. */
+/** The demo household on the phone. The sheet has its own engine with a queue (sheet-sync.ts). */
 export interface Backend {
   readonly kind: "demo" | "sheet";
   load(): Promise<Snapshot>;
+  apply(change: Change): Promise<Snapshot>;
 }
 
 /** Storage on the phone. IndexedDB in the app, a Map in tests. */
