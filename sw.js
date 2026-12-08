@@ -1,6 +1,6 @@
 // Made by scripts/build.ts. Do not edit by hand.
-const VERSION = '7cf825b7f895';
-const FILES = ["./","./assets/index-DVu7TU4U.css","./assets/index-pG4EsaRK.js","./icon-180.png","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./icon.svg","./index.html","./manifest.webmanifest"];
+const VERSION = '4ac1bc15e2f4';
+const FILES = ["./","./assets/index-B-n2Wxkc.css","./assets/index-D2BtwIzH.js","./icon-180.png","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./icon.svg","./index.html","./manifest.webmanifest"];
 // Service worker template. scripts/build.ts writes dist/sw.js: the constants VERSION and FILES, then this text.
 // The protocol comes from magic-mini-fiszki (build.mjs), where it already survived real updates on an iPhone:
 // - Atomic install: every file is downloaded first, and only when all are ok do they go to the cache.
