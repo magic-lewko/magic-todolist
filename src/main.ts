@@ -5,10 +5,12 @@ import { app, startRouting } from "./lib/app.svelte.ts";
 import { askForPersistentStorage, indexedDbStore } from "./lib/db.ts";
 import { connectWith, startSession, takeLinkFromAddress, watchForLinks } from "./lib/session.ts";
 import { registerServiceWorker } from "./lib/sw-client.ts";
+import { startTheme } from "./lib/theme.svelte.ts";
 
 const target = document.getElementById("app");
 if (!target) throw new Error("Missing #app in index.html");
 
+startTheme();
 const link = takeLinkFromAddress();
 startRouting();
 watchForLinks();

@@ -8,7 +8,7 @@ import type { Assignee, CalendarEvent, IsoDate, Person, Snapshot } from "./types
 
 const DAY_START = 6 * 60;
 const DAY_END = 24 * 60;
-const TITLE_MIN_WIDTH = 11;
+const TITLE_MIN_WIDTH = 14;
 
 export const TICKS = [6, 9, 12, 15, 18, 21, 24].map((hour) => ({
   hour,
@@ -22,6 +22,8 @@ export interface TimelineBlock {
   label: string;
   left: number;
   width: number;
+  /** Minute of the day the block ends at on the plan. */
+  end: number;
   showTitle: boolean;
 }
 
@@ -69,6 +71,7 @@ function block(event: CalendarEvent, day: IsoDate): TimelineBlock | null {
     label: `${event.title} ${event.start}-${event.end}`,
     left,
     width,
+    end: covered[1],
     showTitle: width > TITLE_MIN_WIDTH,
   };
 }
@@ -103,4 +106,9 @@ export function allDayChips(snapshot: Snapshot, day: IsoDate): DayChip[] {
 /** Where the "now" line is, in percent of the plan's width. */
 export function nowPercent(now: Date): number {
   return percent(now.getHours() * 60 + now.getMinutes());
+}
+
+/** True when the block is over at this time; the plan dims such blocks. */
+export function hasEnded(block: TimelineBlock, now: Date): boolean {
+  return block.end <= now.getHours() * 60 + now.getMinutes();
 }

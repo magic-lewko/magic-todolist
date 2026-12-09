@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { demoSnapshot } from "./demo-data.ts";
-import { allDayChips, lanePeople, nowPercent, TICKS, timelineLanes } from "./timeline.ts";
+import { allDayChips, hasEnded, lanePeople, nowPercent, TICKS, timelineLanes } from "./timeline.ts";
 import type { CalendarEvent, Snapshot } from "./types.ts";
 
 const DAY = "2026-12-08";
@@ -64,6 +64,17 @@ describe("lanes", () => {
     expect(lane.blocks[1].showTitle).toBe(false);
   });
 
+  it("shows the title from about a seventh of the width", () => {
+    const [lane] = timelineLanes(
+      withEvents(
+        event({ id: "a", start: "06:00", end: "09:00" }),
+        event({ id: "b", start: "19:30", end: "21:30" }),
+      ),
+      DAY,
+    );
+    expect(lane.blocks.map((block) => block.showTitle)).toEqual([true, false]);
+  });
+
   it("clips to 06:00-24:00 of today", () => {
     const [lane] = timelineLanes(
       withEvents(
@@ -118,6 +129,27 @@ describe("now line and ticks", () => {
     expect(nowPercent(new Date(2026, 11, 8, 5, 0))).toBe(0);
     expect(nowPercent(new Date(2026, 11, 8, 15, 0))).toBe(50);
     expect(nowPercent(new Date(2026, 11, 8, 23, 59))).toBeCloseTo(99.9, 1);
+  });
+
+  it("tells a block that is over from one still running", () => {
+    const [work, gym] = timelineLanes(
+      withEvents(
+        event({ id: "a", start: "08:00", end: "16:30" }),
+        event({ id: "b", start: "18:00", end: "19:15" }),
+      ),
+      DAY,
+    )[0].blocks;
+    expect(hasEnded(work, new Date(2026, 11, 8, 16, 29))).toBe(false);
+    expect(hasEnded(work, new Date(2026, 11, 8, 16, 30))).toBe(true);
+    expect(hasEnded(gym, new Date(2026, 11, 8, 16, 30))).toBe(false);
+  });
+
+  it("does not end a block that runs past midnight", () => {
+    const [night] = timelineLanes(
+      withEvents(event({ start: "23:00", end: "02:00", endDate: "2026-12-09" })),
+      DAY,
+    )[0].blocks;
+    expect(hasEnded(night, new Date(2026, 11, 8, 23, 59))).toBe(false);
   });
 
   it("has ticks every 3 hours", () => {

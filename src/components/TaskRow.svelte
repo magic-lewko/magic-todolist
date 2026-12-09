@@ -26,10 +26,10 @@
     const label = dayLabel(task.due, today);
     return late ? `zaległe, ${label}` : `${label.charAt(0).toUpperCase()}${label.slice(1)}`;
   });
-  const owners = $derived(
-    task.who === "both" ? people : people.filter((person) => person.id === task.who),
+  const ownerLabel = $derived(
+    task.who === "both" ? "Razem" : (people.find((person) => person.id === task.who)?.name ?? "?"),
   );
-  const ownerLabel = $derived(task.who === "both" ? "Razem" : (owners[0]?.name ?? "?"));
+  const chip = $derived(task.who === me ? "Ty" : ownerLabel);
 </script>
 
 <li class="row" class:done={task.done}>
@@ -50,18 +50,14 @@
       <b>{task.title}</b>
     </button>
     <div class="meta">
+      {#if !solo}
+        <i class="who {task.who}" role="img" aria-label={ownerLabel} title={ownerLabel}>{chip}</i>
+      {/if}
       <span class:late>{due}</span>
       {#if task.time}<span>{task.time}</span>{/if}
       {#if task.inCalendar}<span>w kalendarzu</span>{/if}
     </div>
   </div>
-  {#if !solo}
-    <span class="owners" role="img" aria-label={ownerLabel} title={ownerLabel}>
-      {#each owners as person (person.id)}
-        <span class="av {person.id}">{person.name.charAt(0)}</span>
-      {/each}
-    </span>
-  {/if}
 </li>
 
 <style>
@@ -69,9 +65,9 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 54px;
-    padding: 11px 14px;
-    border-top: 1px solid var(--line-2);
+    min-height: 56px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--line);
   }
 
   .row:first-child {
@@ -95,7 +91,7 @@
 
   .open::after {
     position: absolute;
-    inset: -11px 0;
+    inset: -10px 0;
     content: "";
   }
 
@@ -105,12 +101,12 @@
 
   .open:focus-visible::after {
     border-radius: 8px;
-    outline: 2px solid var(--saffron-ink);
+    outline: 2px solid var(--focus);
   }
 
   .t b {
     display: block;
-    font-weight: 500;
+    font-weight: 560;
     font-size: 15px;
     line-height: 1.3;
     overflow-wrap: anywhere;
@@ -125,9 +121,11 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    margin-top: 2px;
+    gap: 2px 0;
+    margin-top: 3px;
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: 13px;
+    line-height: 1.35;
   }
 
   .meta > span + span {
@@ -141,72 +139,61 @@
     font-weight: 600;
   }
 
+  .who {
+    margin-right: 7px;
+    padding: 3px 7px;
+    border-radius: 99px;
+    background: var(--both-soft);
+    color: var(--both-ink);
+    font: normal 650 11px/1 var(--ui);
+  }
+
+  .who.p1 {
+    background: var(--p1-soft);
+    color: var(--p1-ink);
+  }
+
+  .who.p2 {
+    background: var(--p2-soft);
+    color: var(--p2-ink);
+  }
+
   .chk {
+    --pc: var(--both);
+    --pc-on: var(--both-on);
     flex: none;
     display: grid;
     place-items: center;
     width: 26px;
     height: 26px;
     padding: 0;
-    border: 2px solid var(--ink-3);
+    border: 2px solid var(--pc);
     border-radius: 50%;
-    background: #fff;
-    color: #fff;
+    background: transparent;
+    color: var(--pc-on);
   }
 
   .chk.p1 {
-    border-color: var(--pine);
+    --pc: var(--p1);
+    --pc-on: var(--p1-on);
   }
 
   .chk.p2 {
-    border-color: var(--plum);
-  }
-
-  .chk.both {
-    border-color: var(--home);
+    --pc: var(--p2);
+    --pc-on: var(--p2-on);
   }
 
   .chk[aria-checked="true"] {
-    border-color: var(--ink-3);
-    background: var(--ink-3);
+    background: var(--pc);
   }
 
   .chk svg {
-    width: 14px;
-    height: 14px;
+    width: 15px;
+    height: 15px;
     fill: none;
     stroke: currentColor;
     stroke-width: 3;
     stroke-linecap: round;
     stroke-linejoin: round;
-  }
-
-  .owners {
-    flex: none;
-    display: flex;
-  }
-
-  .av {
-    display: inline-grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--home);
-    box-shadow: 0 0 0 2px #fff;
-    color: #fff;
-    font: 600 11px/1 var(--num);
-  }
-
-  .av + .av {
-    margin-left: -5px;
-  }
-
-  .av.p1 {
-    background: var(--pine);
-  }
-
-  .av.p2 {
-    background: var(--plum);
   }
 </style>

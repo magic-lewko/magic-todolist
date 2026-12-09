@@ -29,8 +29,8 @@
   }
 
   .sync-bar.warn {
-    background: var(--saffron-soft);
-    color: var(--saffron-ink);
+    background: var(--note-bg);
+    color: var(--note-ink);
   }
 
   button {
