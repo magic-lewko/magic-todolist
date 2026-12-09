@@ -31,3 +31,15 @@ export function workerVersion(page: Page): Promise<string> {
       }),
   );
 }
+
+/** Obowiązki live under "Więcej" since T7: the bar has Dziś, Zadania, Zakupy, Kalendarz, Więcej. */
+export async function openChores(page: Page): Promise<void> {
+  await page
+    .getByRole("navigation", { name: "Sekcje aplikacji" })
+    .getByRole("link", { name: "Więcej" })
+    .click();
+  await page
+    .getByRole("navigation", { name: "Więcej" })
+    .getByRole("link", { name: "Obowiązki" })
+    .click();
+}

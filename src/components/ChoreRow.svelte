@@ -42,9 +42,9 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 54px;
+    min-height: 56px;
     padding: 11px 14px;
-    border-top: 1px solid var(--line-2);
+    border-top: 1px solid var(--line);
   }
 
   .row:first-child {
@@ -62,7 +62,7 @@
     padding: 0;
     border: 0;
     background: none;
-    font-weight: 500;
+    font-weight: 560;
     font-size: 15px;
     line-height: 1.3;
     text-align: left;
@@ -75,7 +75,7 @@
     align-items: center;
     margin-top: 2px;
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: 13px;
   }
 
   .meta > span + span {
@@ -94,18 +94,18 @@
     margin-top: 9px;
     overflow: hidden;
     border-radius: 2px;
-    background: var(--line-2);
+    background: var(--surface-2);
   }
 
   .bar i {
     display: block;
     height: 100%;
     border-radius: 2px;
-    background: var(--pine);
+    background: var(--ink-3);
   }
 
   .bar.soon i {
-    background: var(--saffron);
+    background: var(--warn);
   }
 
   .bar.late i {
@@ -114,15 +114,16 @@
 
   .btn-sm {
     flex: none;
-    padding: 7px 13px;
+    min-height: 36px;
+    padding: 0 14px;
     border: 1px solid var(--line);
     border-radius: 999px;
-    background: #fff;
-    font-size: 13px;
-    font-weight: 600;
+    background: var(--surface-2);
+    color: var(--ink);
+    font: 600 13px var(--ui);
   }
 
   .btn-sm:active {
-    background: var(--porcelain);
+    background: var(--line);
   }
 </style>

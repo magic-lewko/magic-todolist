@@ -21,8 +21,9 @@
     display: grid;
     grid-template-columns: 48px 4px 1fr;
     gap: 12px;
-    padding: 12px 14px;
-    border-top: 1px solid var(--line-2);
+    min-height: 56px;
+    padding: 11px 14px;
+    border-top: 1px solid var(--line);
   }
 
   .ev:first-child {
@@ -30,19 +31,18 @@
   }
 
   .tm {
-    font: 500 15px/1.25 var(--num);
+    font: 500 15px/1.3 var(--num);
   }
 
   .tm small {
     display: block;
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: 13px;
   }
 
   .tm.note {
     color: var(--ink-2);
-    font-size: 12.5px;
-    line-height: 1.3;
+    font-size: 13px;
   }
 
   .bar {
@@ -58,7 +58,7 @@
   }
 
   .bar.both {
-    background: var(--home);
+    background: var(--both);
   }
 
   .t {
@@ -67,13 +67,14 @@
 
   .t b {
     display: block;
-    font-weight: 500;
+    font-weight: 560;
+    line-height: 1.3;
     overflow-wrap: anywhere;
   }
 
   .meta {
     margin-top: 2px;
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: 13px;
   }
 </style>

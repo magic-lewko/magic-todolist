@@ -34,9 +34,9 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    border: 1px solid var(--line-2);
-    border-radius: 16px;
-    background: #fff;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
     list-style: none;
   }
 
@@ -44,8 +44,8 @@
     margin: 0;
     padding: 16px;
     border: 1px dashed var(--line);
-    border-radius: 16px;
-    background: #fff;
+    border-radius: var(--radius);
+    background: var(--surface);
     color: var(--ink-3);
     font-size: 14px;
   }

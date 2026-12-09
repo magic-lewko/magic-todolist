@@ -8,6 +8,7 @@
   import { app } from "./lib/app.svelte.ts";
   import Calendar from "./screens/Calendar.svelte";
   import Chores from "./screens/Chores.svelte";
+  import More from "./screens/More.svelte";
   import Shopping from "./screens/Shopping.svelte";
   import Tasks from "./screens/Tasks.svelte";
   import Today from "./screens/Today.svelte";
@@ -18,6 +19,7 @@
     zakupy: Shopping,
     obowiazki: Chores,
     kalendarz: Calendar,
+    wiecej: More,
   };
 
   const Screen = $derived(screens[app.tab]);
@@ -26,8 +28,10 @@
 
 <div
   class="shell"
-  style:--mine={seenBySecond ? "var(--plum)" : null}
-  style:--other={seenBySecond ? "var(--pine)" : null}
+  style:--mine={seenBySecond ? "var(--p2)" : null}
+  style:--mine-on={seenBySecond ? "var(--p2-on)" : null}
+  style:--other={seenBySecond ? "var(--p1)" : null}
+  style:--other-on={seenBySecond ? "var(--p1-on)" : null}
 >
   {#if app.updateReady}
     <UpdateBar />

@@ -47,10 +47,16 @@ menu in the sheet gives each person their link.
 - Other households get their own copy of the template sheet with the script (T7).
 - Code, file names and comments in English; UI texts in Polish.
 - Plans: T1 base, T2 sheet and script, T3 Dziś and Zadania, T4 Zakupy, T5 Obowiązki,
-  T6 Kalendarz and status, T7 solo mode and the guide for others.
+  T6 Kalendarz, status and solo mode, T7 look "Cisza" and dark mode, T8 budget (expenses typed by
+  hand, no bank), T9 Trening and T10 Jedzonko moved from the portfolio repo (with shakes).
+- Look "Cisza": every colour is a token in `src/styles.css` (light `:root`, dark
+  `:root[data-theme="dark"]`); components never hard-code a colour. People keep the hues of their
+  Google event colours on both phones (p1 Peacock, p2 Grape, both Banana).
 
 ## Gotchas
 
+- The theme choice is `mtl-theme` in localStorage; an inline script in `index.html` sets
+  `data-theme` before the first paint, so keep it in sync with `src/lib/theme.ts`.
 - Scripts in `scripts/` are TypeScript run directly by Node 24 (type stripping): only erasable
   syntax, imports with the `.ts` extension.
 - `dist/sw.js` is made by `scripts/build.ts`; `public/sw.js` must not exist.

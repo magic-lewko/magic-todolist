@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { TAB } from "../apps-script/schema.ts";
 import { comeBackToApp, connectInSettings, FakeScript, KEY_P1, KEY_P2 } from "./fake-script.ts";
-import { proof, waitForServiceWorker } from "./helpers.ts";
+import { openChores, proof, waitForServiceWorker } from "./helpers.ts";
 
 /** A second phone: its own browser storage, the same sheet. */
 async function secondPhone(browser: Browser): Promise<Page> {
@@ -95,7 +95,7 @@ test("AC12 bez zasięgu: zakup i obowiązek czekają w telefonie, idą po powroc
   await page.getByPlaceholder("Dodaj produkt, np. ser żółty").fill("kawa");
   await page.getByPlaceholder("Dodaj produkt, np. ser żółty").press("Enter");
   await expect(page.getByRole("checkbox", { name: "Kawa" })).toBeVisible();
-  await tab(page, "Obowiązki").click();
+  await openChores(page);
   await page.getByRole("button", { name: "Dodaj", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "Dodaj", exact: true });
   await sheet.getByLabel("Nazwa").fill("Umyć okna");
@@ -118,7 +118,7 @@ test("AC12 bez zasięgu: zakup i obowiązek czekają w telefonie, idą po powroc
   await tab(ania, "Zakupy").click();
   await expect(ania.getByRole("checkbox", { name: "Kawa" })).toBeVisible();
   await expect(ania.getByRole("img", { name: "Dodane przez: Mateusz" })).toBeVisible();
-  await tab(ania, "Obowiązki").click();
+  await openChores(ania);
   await expect(ania.getByRole("button", { name: "Umyć okna", exact: true })).toBeVisible();
   await proof(ania, "AC12-ania-widzi-zmiany");
   await ania.context().close();

@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { initial } from "../lib/people.ts";
-  import { allDayChips, nowPercent, TICKS, timelineLanes } from "../lib/timeline.ts";
+  import { allDayChips, hasEnded, nowPercent, TICKS, timelineLanes } from "../lib/timeline.ts";
   import type { IsoDate, Snapshot } from "../lib/types.ts";
 
   let { snapshot, day, now }: { snapshot: Snapshot; day: IsoDate; now: Date } = $props();
@@ -25,9 +24,9 @@
 {/if}
 
 <div class="tl" role="img" aria-label={label} style:--lanes={lanes.length}>
-  <div class="avcol">
+  <div class="dots">
     {#each lanes as lane (lane.person.id)}
-      <span class="av {lane.person.id}">{initial(lane.person.name)}</span>
+      <span class="dot {lane.person.id}"></span>
     {/each}
   </div>
   <div class="lanes">
@@ -36,6 +35,7 @@
         {#each lane.blocks as block (block.id)}
           <div
             class="blk {block.who}"
+            class:ended={hasEnded(block, now)}
             style:left="{block.left}%"
             style:width="{block.width}%"
             title={block.label}
@@ -50,7 +50,6 @@
         <span style:left="{tick.left}%">{tick.hour}</span>
       {/each}
     </div>
-    <div class="past" style:width="{at}%"></div>
     <div class="nowline" style:left="{at}%"></div>
   </div>
 </div>
@@ -83,17 +82,17 @@
     align-items: center;
     gap: 6px;
     padding: 3px 10px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: #fff;
-    font-size: 12.5px;
+    border-radius: 99px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    font: 600 12.5px var(--ui);
   }
 
   .chip i {
-    width: 9px;
-    height: 9px;
-    border-radius: 3px;
-    background: var(--home);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--both);
   }
 
   .tl {
@@ -101,41 +100,39 @@
     grid-template-columns: 22px 1fr;
     column-gap: 8px;
     margin-top: 10px;
-    padding: 12px 16px 6px 12px;
-    border: 1px solid var(--line-2);
-    border-radius: 16px;
-    background: #fff;
+    padding: 12px 14px 8px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
   }
 
-  .avcol {
+  .dots {
     display: grid;
     grid-template-rows: repeat(var(--lanes), 24px);
     row-gap: 6px;
+    align-items: center;
   }
 
-  .av {
-    display: inline-grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
+  .dot {
+    width: 10px;
+    height: 10px;
+    margin-left: 6px;
     border-radius: 50%;
-    background: var(--home);
-    color: #fff;
-    font: 600 11px/1 var(--num);
+    background: var(--both);
   }
 
   .lanes {
     position: relative;
     display: grid;
-    grid-template-rows: repeat(var(--lanes), 24px) 18px;
+    grid-template-rows: repeat(var(--lanes), 24px) 16px;
     row-gap: 6px;
   }
 
   .lane {
     position: relative;
     overflow: hidden;
-    border-radius: 7px;
-    background: var(--porcelain);
+    border-radius: 8px;
+    background: var(--surface-2);
   }
 
   .blk {
@@ -143,67 +140,67 @@
     top: 0;
     bottom: 0;
     overflow: hidden;
-    padding: 0 6px;
-    border-radius: 6px;
-    background: var(--home);
-    color: #fff;
-    font-size: 11px;
-    line-height: 24px;
+    padding: 0 7px;
+    border-radius: 7px;
+    background: var(--both);
+    color: var(--both-on);
+    font: 600 11.5px/24px var(--ui);
     white-space: nowrap;
     text-overflow: ellipsis;
   }
 
-  .blk.p1,
-  .av.p1,
-  .chip i.p1 {
-    background: var(--pine);
+  .blk.p1 {
+    background: var(--p1);
+    color: var(--p1-on);
   }
 
-  .blk.p2,
-  .av.p2,
+  .blk.p2 {
+    background: var(--p2);
+    color: var(--p2-on);
+  }
+
+  .blk.ended {
+    opacity: 0.45;
+  }
+
+  .dot.p1,
+  .chip i.p1 {
+    background: var(--p1);
+  }
+
+  .dot.p2,
   .chip i.p2 {
-    background: var(--plum);
+    background: var(--p2);
   }
 
   .ticks {
     position: relative;
     color: var(--ink-3);
-    font: 500 11px/18px var(--num);
+    font: 500 11px/16px var(--num);
   }
 
   .ticks span {
     position: absolute;
     transform: translateX(-50%);
+    white-space: nowrap;
   }
 
-  .past {
-    position: absolute;
-    top: 0;
-    left: 0;
-    height: calc(var(--lanes) * 30px - 6px);
-    border-radius: 7px 0 0 7px;
-    background: rgb(255 255 255 / 0.5);
-    pointer-events: none;
+  .ticks span:first-child {
+    transform: none;
+  }
+
+  .ticks span:last-child {
+    transform: translateX(-100%);
   }
 
   .nowline {
     position: absolute;
-    top: -5px;
+    top: -4px;
     width: 2px;
-    height: calc(var(--lanes) * 30px + 4px);
+    height: calc(var(--lanes) * 30px + 2px);
     margin-left: -1px;
     border-radius: 2px;
-    background: var(--saffron);
-  }
-
-  .nowline::before {
-    content: "";
-    position: absolute;
-    top: -3px;
-    left: -3px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--saffron);
+    background: var(--mark);
+    pointer-events: none;
   }
 </style>

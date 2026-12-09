@@ -89,16 +89,17 @@
     flex: none;
     padding: 6px 13px;
     border: 1px solid var(--line);
-    border-radius: 999px;
-    background: #fff;
-    font-size: 13.5px;
+    border-radius: 99px;
+    background: var(--surface);
+    color: var(--ink-2);
+    font: 600 13.5px var(--ui);
     white-space: nowrap;
   }
 
   .chip[aria-pressed="true"] {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: #fff;
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
   }
 
   .sec-h {
@@ -106,7 +107,7 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 10px;
-    margin: 22px 0 9px;
+    margin: 24px 2px 9px;
   }
 
   .group:first-of-type .sec-h {
@@ -115,26 +116,27 @@
 
   .sec-h h2 {
     margin: 0;
-    font: 600 17px/1.2 var(--num);
+    font: 650 17px/1.2 var(--title);
   }
 
   .cnt {
     color: var(--ink-3);
-    font: 500 13.5px var(--num);
+    font: 600 14px var(--num);
   }
 
   .list {
     margin: 0;
     padding: 0;
     overflow: hidden;
-    border: 1px solid var(--line-2);
-    border-radius: 16px;
-    background: #fff;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
     list-style: none;
   }
 
   .empty {
     margin-top: 14px;
+    border-radius: var(--radius);
   }
 
   .more {

@@ -63,6 +63,7 @@
         today={day}
         people={snapshot.household.people}
         {solo}
+        me={snapshot.me}
         ontoggle={() => void toggle(task)}
       />
     {/each}
@@ -98,7 +99,7 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 10px;
-    margin: 26px 0 9px;
+    margin: 24px 2px 9px;
   }
 
   .sec-h.first {
@@ -107,35 +108,31 @@
 
   .sec-h h2 {
     margin: 0;
-    font: 600 17px/1.2 var(--num);
+    font: 650 17px/1.2 var(--title);
   }
 
   .cnt {
     color: var(--ink-3);
-    font: 500 13.5px var(--num);
+    font: 600 14px var(--num);
   }
 
   .now {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    gap: 10px;
   }
 
   .now.solo {
     grid-template-columns: 1fr;
   }
 
-  .now.solo :global(.st) {
-    min-height: 132px;
-  }
-
   .list {
     margin: 0;
     padding: 0;
     overflow: hidden;
-    border: 1px solid var(--line-2);
-    border-radius: 16px;
-    background: #fff;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
     list-style: none;
   }
 
@@ -143,8 +140,8 @@
     margin: 0;
     padding: 16px;
     border: 1px dashed var(--line);
-    border-radius: 16px;
-    background: #fff;
+    border-radius: var(--radius);
+    background: var(--surface);
     color: var(--ink-3);
     font-size: 14px;
   }
@@ -153,10 +150,10 @@
     display: flex;
     align-items: center;
     gap: 14px;
-    padding: 14px 16px;
-    border: 1px solid var(--line-2);
-    border-radius: 16px;
-    background: #fff;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
     color: var(--ink);
     text-decoration: none;
   }
@@ -168,22 +165,22 @@
 
   .txt b {
     display: block;
-    font: 600 16px var(--num);
+    font: 650 15px/1.3 var(--title);
   }
 
   .txt span {
     display: block;
     overflow: hidden;
     color: var(--ink-3);
-    font-size: 13px;
+    font-size: 13.5px;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
 
   .shopcard :global(.icon) {
     flex: none;
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
     color: var(--ink-2);
   }
 </style>

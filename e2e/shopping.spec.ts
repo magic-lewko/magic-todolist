@@ -9,7 +9,16 @@ const subtitle = (page: Page) => page.locator(".screen-sub");
 const headings = (page: Page) => page.locator("main h2");
 const group = (page: Page, name: string) => page.getByRole("list", { name, exact: true });
 const item = (page: Page, name: string) => page.getByRole("checkbox", { name, exact: true });
-const hint = (page: Page) => page.getByText("Działy ustawiają się same po nazwie produktu");
+/** Bought items start folded into one line; "Pokaż" opens the list (T7). */
+async function openCart(page: Page): Promise<void> {
+  const toggle = page.getByRole("button", { name: "Pokaż", exact: true });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await expect(page.getByRole("button", { name: "Ukryj", exact: true })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+}
 
 async function openShopping(page: Page): Promise<void> {
   await page.goto("./#/zakupy");
@@ -53,6 +62,10 @@ test("AC5 zakupy: „ser” z szybkiego pola trafia do Nabiału, odhaczony idzie
 
   await item(page, "Ser").click();
   const cart = group(page, "W koszyku");
+  await expect(cart).toHaveCount(0);
+  await expect(page.locator("main").getByText(/Ser/).last()).toBeVisible();
+  await proof(page, "T7-AC5-koszyk-zwiniety");
+  await openCart(page);
   await expect(cart.getByRole("checkbox", { name: "Ser", exact: true })).toHaveAttribute(
     "aria-checked",
     "true",
@@ -76,7 +89,7 @@ test("AC5 zakupy: „ser” z szybkiego pola trafia do Nabiału, odhaczony idzie
   await page.reload();
   await expect(headings(page)).toHaveText(DEMO_ORDER);
   await expect(subtitle(page)).toHaveText("7 rzeczy do kupienia");
-  await showInMiddle(hint(page));
+  await showInMiddle(headings(page).last());
   await proof(page, "AC5-wyczysc-kupione");
 });
 
@@ -181,6 +194,7 @@ test("AC5 zakupy z arkuszem: działy w kolejności z Ustawień, kto dodał, „W
   await quickAdd(page, "kawa");
   await expect(group(page, "Inne")).toContainText("Kawa");
   await item(page, "Mleko").click();
+  await openCart(page);
   await expect(group(page, "W koszyku").getByRole("listitem")).toHaveCount(2);
   await showInMiddle(group(page, "W koszyku"));
   await proof(page, "AC5-arkusz-dzialy");

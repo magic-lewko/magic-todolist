@@ -155,6 +155,6 @@
     height: 20px;
     margin: 0;
     padding: 0;
-    accent-color: var(--pine);
+    accent-color: var(--mine);
   }
 </style>

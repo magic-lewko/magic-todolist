@@ -84,7 +84,7 @@
   .arrow {
     display: grid;
     place-items: center;
-    height: 56px;
+    height: 58px;
     padding: 0;
     border: 0;
     border-radius: 10px;
@@ -117,12 +117,13 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 3px;
+    gap: 4px;
     min-width: 0;
     padding: 8px 0 7px;
     border: 0;
-    border-radius: 14px;
+    border-radius: calc(var(--radius) - 4px);
     background: transparent;
+    color: var(--ink);
   }
 
   .day:disabled {
@@ -132,43 +133,45 @@
 
   .dn {
     color: var(--ink-3);
-    font-size: 12px;
+    font: 500 12px var(--ui);
   }
 
   .dd {
     font: 600 19px/1 var(--num);
   }
 
-  .today .dd {
-    color: var(--saffron-ink);
-  }
-
-  .day[aria-pressed="true"] {
-    background: var(--ink);
-    color: #fff;
-  }
-
-  .day[aria-pressed="true"] .dn {
-    color: rgb(255 255 255 / 0.75);
-  }
-
-  .day[aria-pressed="true"] .dd {
-    color: #fff;
+  .today .dn {
+    color: var(--mark);
+    font-weight: 700;
   }
 
   .today[aria-pressed="false"] {
-    box-shadow: inset 0 0 0 1.5px var(--saffron);
+    box-shadow: inset 0 0 0 1.5px var(--mark);
+  }
+
+  .day[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .day[aria-pressed="true"] .dn {
+    color: inherit;
+    opacity: 0.75;
+  }
+
+  .today[aria-pressed="true"] .dn {
+    opacity: 1;
   }
 
   .dots {
     display: flex;
     gap: 3px;
-    height: 5px;
+    height: 6px;
   }
 
   .dots i {
-    width: 5px;
-    height: 5px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
   }
 
@@ -181,10 +184,10 @@
   }
 
   .dots .both {
-    background: var(--home);
+    background: var(--both);
   }
 
   .day[aria-pressed="true"] .dots i {
-    box-shadow: 0 0 0 1px #fff;
+    box-shadow: 0 0 0 1px var(--on-accent);
   }
 </style>

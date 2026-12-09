@@ -7,16 +7,11 @@ const TABS = [
   { label: "Dziś", hash: "#/dzis", sub: "Dzień dobry" },
   { label: "Zadania", hash: "#/zadania", title: "Zadania", sub: "9 do zrobienia" },
   { label: "Zakupy", hash: "#/zakupy", title: "Zakupy", sub: "7 rzeczy do kupienia" },
-  {
-    label: "Obowiązki",
-    hash: "#/obowiazki",
-    title: "Obowiązki",
-    sub: "Twoja kolej: 3 w ciągu 2 dni",
-  },
   { label: "Kalendarz", hash: "#/kalendarz", title: "Kalendarz", sub: monthTitle(today()) },
+  { label: "Więcej", hash: "#/wiecej", title: "Więcej" },
 ];
 
-test("AC1 zakładki: pasek z 5 zakładkami zmienia ekran i adres, odświeżenie zostawia zakładkę", async ({
+test("AC1 zakładki: pasek Dziś, Zadania, Zakupy, Kalendarz, Więcej zmienia ekran i adres, odświeżenie zostawia zakładkę", async ({
   page,
 }) => {
   await page.goto("./");
@@ -33,6 +28,15 @@ test("AC1 zakładki: pasek z 5 zakładkami zmienia ekran i adres, odświeżenie 
       "page",
     );
   }
+
+  await page
+    .getByRole("navigation", { name: "Więcej" })
+    .getByRole("link", { name: "Obowiązki" })
+    .click();
+  await expect(page).toHaveURL(/#\/obowiazki$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Obowiązki");
+  await expect(nav.getByRole("link", { name: "Więcej" })).toHaveAttribute("aria-current", "page");
+  await proof(page, "T7-AC4-obowiazki-pod-wiecej");
 
   await nav.getByRole("link", { name: "Zakupy" }).click();
   await page.reload();
@@ -54,8 +58,10 @@ test("AC2 demo: nagłówki pokazują liczby z przykładowych danych, napis mówi
   const nav = page.getByRole("navigation", { name: "Sekcje aplikacji" });
   for (const tab of TABS) {
     await nav.getByRole("link", { name: tab.label }).click();
-    await expect(page.locator(".screen-sub")).toHaveText(tab.sub);
+    if (tab.sub) await expect(page.locator(".screen-sub")).toHaveText(tab.sub);
   }
+  await page.getByRole("link", { name: "Obowiązki" }).click();
+  await expect(page.locator(".screen-sub")).toHaveText("Twoja kolej: 3 w ciągu 2 dni");
   await nav.getByRole("link", { name: "Zakupy" }).click();
   await proof(page, "AC2-demo");
 });

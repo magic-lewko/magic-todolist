@@ -41,13 +41,13 @@
     padding: 12px 14px;
     border: 1px solid var(--line);
     border-radius: 14px;
-    background: #fff;
+    background: var(--surface);
     font-size: 15px;
     text-align: left;
   }
 
   .opt:active {
-    background: var(--porcelain);
+    background: var(--bg);
   }
 
   .opt.clear {

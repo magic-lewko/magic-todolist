@@ -1,28 +1,87 @@
-/* Colors and type from the mockup (.msa/pages/2026-12-08-1104-magic-todolist-mock-pwa-solo.html). */
+/*
+ * Look "Cisza" (.msa/pages/2026-12-09-1100-t7-mockup-3-kierunki-wygladu.html, direction A).
+ * People have the hues of their Google Calendar event colours: p1 Peacock, p2 Grape, both Banana.
+ * index.html sets data-theme before the first paint; src/lib/palette.test.ts checks the contrast.
+ */
 :root {
-  --ink: #17282a;
-  --ink-2: #465657;
-  --ink-3: #5f6d6b;
-  --porcelain: #f3f4ef;
-  --line: #d6dbd2;
-  --line-2: #e7eae3;
-  --pine: #2c6a63;
-  --pine-soft: #dceae6;
-  --plum: #9c3f68;
-  --plum-soft: #f3e0e9;
-  --mine: var(--pine);
-  --other: var(--plum);
-  --home: #4a5c9c;
-  --saffron: #e2a230;
-  --saffron-soft: #fbebc8;
-  --saffron-ink: #7a5000;
-  --danger: #a63a28;
+  --bg: #f3f5f3;
+  --surface: #ffffff;
+  --surface-2: #ebefec;
+  --ink: #142020;
+  --ink-2: #485453;
+  --ink-3: #5d6867;
+  --line: #dde2de;
+  --line-2: #e9ece9;
+  --accent: #142020;
+  --on-accent: #ffffff;
+  --tab-on: #e0e8e4;
+  --mark: #142020;
+  --focus: #0877ab;
+  --note-bg: #faf0d2;
+  --note-ink: #6e5000;
+  --warn: #c98a00;
+  --danger: #b2402b;
+  --p1: #0877ab;
+  --p1-on: #ffffff;
+  --p1-soft: #e0f0f8;
+  --p1-ink: #065a80;
+  --p2: #8a3ea9;
+  --p2-on: #ffffff;
+  --p2-soft: #f1e5f6;
+  --p2-ink: #682d80;
+  --both: #d9a20f;
+  --both-on: #2a2000;
+  --both-soft: #faf0d2;
+  --both-ink: #6e5000;
+  --shadow: 0 1px 2px rgb(20 32 32 / 0.06);
+  --backdrop: rgb(20 32 32 / 0.35);
+  --mine: var(--p1);
+  --mine-on: var(--p1-on);
+  --other: var(--p2);
+  --other-on: var(--p2-on);
   --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --title: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   --num:
-    Bahnschrift, "DIN Alternate", "Segoe UI Variable Display", system-ui, -apple-system, Roboto,
+    "DIN Alternate", Bahnschrift, "Segoe UI Variable Display", system-ui, -apple-system, Roboto,
     sans-serif;
+  --radius: 18px;
   --tabbar-height: 64px;
   color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0e1313;
+  --surface: #172020;
+  --surface-2: #212b2a;
+  --ink: #e9efed;
+  --ink-2: #b0bbb9;
+  --ink-3: #8f9a98;
+  --line: #2a3433;
+  --line-2: #212a29;
+  --accent: #e9efed;
+  --on-accent: #0e1313;
+  --tab-on: #243130;
+  --mark: #e9efed;
+  --focus: #4db6ea;
+  --note-bg: #352d13;
+  --note-ink: #f6dc8d;
+  --warn: #f2c94c;
+  --danger: #ff8d73;
+  --p1: #4db6ea;
+  --p1-on: #0e1313;
+  --p1-soft: #13303f;
+  --p1-ink: #a3d9f4;
+  --p2: #c78be0;
+  --p2-on: #0e1313;
+  --p2-soft: #2f2038;
+  --p2-ink: #e3c4f0;
+  --both: #f2c94c;
+  --both-on: #2a2000;
+  --both-soft: #352d13;
+  --both-ink: #f6dc8d;
+  --shadow: none;
+  --backdrop: rgb(0 0 0 / 0.6);
+  color-scheme: dark;
 }
 
 * {
@@ -31,7 +90,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  background: var(--porcelain);
+  background: var(--bg);
 }
 
 body {
@@ -51,7 +110,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--saffron-ink);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -70,8 +129,8 @@ button {
   margin: 8px 18px 0;
   padding: 6px 12px;
   border-radius: 10px;
-  background: var(--saffron-soft);
-  color: var(--saffron-ink);
+  background: var(--note-bg);
+  color: var(--note-ink);
   font-size: 12.5px;
 }
 
@@ -83,8 +142,8 @@ button {
   margin: 8px 18px 0;
   padding: 8px 8px 8px 14px;
   border-radius: 14px;
-  background: var(--ink);
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: 14px;
 }
 
@@ -92,7 +151,7 @@ button {
   border: 0;
   border-radius: 10px;
   padding: 7px 14px;
-  background: var(--saffron);
+  background: var(--mark);
   color: var(--ink);
   font-weight: 600;
 }
@@ -107,7 +166,7 @@ button {
 
 .screen-header h1 {
   margin: 0;
-  font: 600 28px/1.1 var(--num);
+  font: 700 28px/1.1 var(--title);
   letter-spacing: -0.01em;
 }
 
@@ -121,14 +180,14 @@ button {
   flex: none;
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   border: 0;
   padding: 0;
   background: var(--mine);
-  color: #fff;
-  font: 600 14px/1 var(--num);
+  color: var(--mine-on);
+  font: 650 15px/1 var(--ui);
 }
 
 .wip {
@@ -136,7 +195,7 @@ button {
   padding: 16px;
   border: 1px dashed var(--line);
   border-radius: 16px;
-  background: #fff;
+  background: var(--surface);
   color: var(--ink-3);
   font-size: 14px;
 }
@@ -152,7 +211,9 @@ button {
   height: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
   padding: 6px 4px env(safe-area-inset-bottom);
   border-top: 1px solid var(--line);
-  background: var(--porcelain);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 .tabbar a {
@@ -184,7 +245,7 @@ button {
 }
 
 .tabbar a[aria-current="page"] .tab-icon {
-  background: var(--saffron-soft);
+  background: var(--tab-on);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -203,7 +264,7 @@ dialog.sheet {
   padding: 10px 18px calc(26px + env(safe-area-inset-bottom));
   border: 0;
   border-radius: 26px 26px 0 0;
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   transition: transform 0.16s ease-out;
 }
@@ -213,7 +274,7 @@ dialog.sheet.dragging {
 }
 
 dialog.sheet::backdrop {
-  background: rgb(23 40 42 / 0.35);
+  background: var(--backdrop);
 }
 
 /* The handle and the title: drag them down to close the sheet. */
@@ -262,6 +323,8 @@ dialog.sheet::backdrop {
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
   /* 16px: iPhone zooms the page into a smaller field and then it slides sideways. */
   font: 16px var(--ui);
 }
@@ -278,8 +341,8 @@ dialog.sheet::backdrop {
   padding: 14px;
   border: 0;
   border-radius: 14px;
-  background: var(--ink);
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 600;
   font-size: 15.5px;
 }
@@ -295,7 +358,7 @@ dialog.sheet::backdrop {
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fff;
+  background: var(--surface);
   font-weight: 600;
 }
 
@@ -305,7 +368,7 @@ dialog.sheet::backdrop {
   margin: 0 0 14px;
   padding: 4px;
   border-radius: 14px;
-  background: var(--porcelain);
+  background: var(--bg);
 }
 
 .sheet .seg button {
@@ -319,7 +382,7 @@ dialog.sheet::backdrop {
 }
 
 .sheet .seg button[aria-pressed="true"] {
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   box-shadow: 0 1px 3px rgb(23 40 42 / 0.12);
 }
@@ -334,7 +397,7 @@ dialog.sheet::backdrop {
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fff;
+  background: var(--surface);
   color: var(--danger);
   font-weight: 600;
 }

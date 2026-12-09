@@ -8,6 +8,7 @@
     zakupy: "shop",
     obowiazki: "chore",
     kalendarz: "event",
+    wiecej: "task",
   };
 </script>
 
@@ -31,10 +32,10 @@
     height: 56px;
     place-items: center;
     border: 0;
-    border-radius: 18px;
-    background: var(--ink);
-    color: #fff;
-    box-shadow: 0 6px 18px rgb(23 40 42 / 0.25);
+    border-radius: 19px;
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: 0 8px 22px rgb(0 0 0 / 0.22);
   }
 
   svg {

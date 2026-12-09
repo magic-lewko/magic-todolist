@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { proof } from "./helpers.ts";
+import { openChores, proof } from "./helpers.ts";
 
 /** A time of today on this computer; the browser uses the same time zone. */
 function todayAt(hours: number, minutes: number): Date {
@@ -41,7 +41,7 @@ test("AC11 Tylko ja na Dziś, w Obowiązkach i Zakupach: bez drugiej osoby, dane
   await expect(page.getByRole("list", { name: "Obowiązki na dziś" })).not.toContainText("kolej");
   await proof(page, "AC11-dzis-tylko-ja");
 
-  await tab(page, "Obowiązki").click();
+  await openChores(page);
   await expect(subtitle(page)).toHaveText("W ciągu 2 dni: 5");
   const chores = page.getByRole("list", { name: "Obowiązki", exact: true });
   await expect(chores.getByRole("listitem")).toHaveCount(6);

@@ -1,5 +1,6 @@
 <script lang="ts">
   import ScreenHeader from "../components/ScreenHeader.svelte";
+  import ShopCart from "../components/ShopCart.svelte";
   import ShopRow from "../components/ShopRow.svelte";
   import { clearBought, createRow, toggleBought } from "../lib/actions.ts";
   import { app } from "../lib/app.svelte.ts";
@@ -46,7 +47,7 @@
 {/snippet}
 
 <ScreenHeader sub={shopSubtitle(left)} title="Zakupy" {snapshot} />
-<form class="qadd" onsubmit={quickAdd}>
+<form class="qa" onsubmit={quickAdd}>
   <input
     bind:this={input}
     bind:value={name}
@@ -61,7 +62,10 @@
 </form>
 
 {#each groups as group (group.section)}
-  <h2 class="sec-h">{group.section}</h2>
+  <div class="sub-h">
+    <h2>{group.section}</h2>
+    <span class="n">{group.items.length}</span>
+  </div>
   <ul class="list" aria-label={group.section}>
     {#each group.items as item (item.id)}
       {@render row(item)}
@@ -73,53 +77,54 @@
 {/if}
 
 {#if bought.length > 0}
-  <div class="sec-h">
-    <h2>W koszyku</h2>
-    <button type="button" class="link" onclick={clearCart}>Wyczyść kupione</button>
-  </div>
-  <ul class="list" aria-label="W koszyku">
-    {#each bought as item (item.id)}
-      {@render row(item)}
-    {/each}
-  </ul>
+  <ShopCart items={bought} {row} onclear={clearCart} />
 {/if}
-<p class="hint">Działy ustawiają się same po nazwie produktu, w kolejności jak w sklepie.</p>
 
 <style>
-  .qadd {
+  .qa {
     display: flex;
+    align-items: center;
     gap: 8px;
-    margin-bottom: 4px;
+    padding: 6px 6px 6px 14px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
   }
 
-  .qadd input {
+  .qa:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .qa input {
     flex: 1;
     min-width: 0;
-    padding: 11px 13px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: #fff;
+    padding: 8px 0;
+    border: 0;
+    background: transparent;
     color: var(--ink);
     font: 16px var(--ui);
+    outline: none;
   }
 
-  .qadd input:focus {
-    outline: 2px solid var(--ink);
-    outline-offset: -1px;
+  .qa input::placeholder {
+    color: var(--ink-3);
   }
 
-  .qadd button {
+  .qa button {
     flex: none;
     display: grid;
     place-items: center;
-    width: 50px;
+    width: 40px;
+    height: 40px;
+    padding: 0;
     border: 0;
-    border-radius: 12px;
-    background: var(--ink);
-    color: #fff;
+    border-radius: calc(var(--radius) - 4px);
+    background: var(--accent);
+    color: var(--on-accent);
   }
 
-  .qadd svg {
+  .qa svg {
     width: 22px;
     height: 22px;
     fill: none;
@@ -128,37 +133,33 @@
     stroke-linecap: round;
   }
 
-  .sec-h {
+  .sub-h {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 10px;
-    margin: 26px 0 9px;
-    font: 600 17px/1.2 var(--num);
+    margin: 18px 4px 7px;
+    color: var(--ink-2);
+    font: 650 13.5px/1.3 var(--ui);
   }
 
-  .sec-h h2 {
+  .sub-h h2 {
     margin: 0;
     font: inherit;
   }
 
-  .link {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--ink-2);
-    font: 400 13px var(--ui);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  .n {
+    color: var(--ink-3);
+    font: 600 13px var(--num);
   }
 
   .list {
     margin: 0;
     padding: 0;
     overflow: hidden;
-    border: 1px solid var(--line-2);
-    border-radius: 16px;
-    background: #fff;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
     list-style: none;
   }
 
@@ -166,15 +167,9 @@
     margin: 14px 0 0;
     padding: 16px;
     border: 1px dashed var(--line);
-    border-radius: 16px;
-    background: #fff;
+    border-radius: var(--radius);
+    background: var(--surface);
     color: var(--ink-3);
     font-size: 14px;
-  }
-
-  .hint {
-    margin: 12px 4px 0;
-    color: var(--ink-3);
-    font-size: 12.5px;
   }
 </style>

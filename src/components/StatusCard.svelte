@@ -1,6 +1,5 @@
 <script lang="ts">
   import { app } from "../lib/app.svelte.ts";
-  import { initial } from "../lib/people.ts";
   import { personNow, statusCardText } from "../lib/status.ts";
   import type { Person, Snapshot } from "../lib/types.ts";
 
@@ -11,12 +10,14 @@
 </script>
 
 {#snippet lines()}
-  <span class="who"><span class="av">{initial(person.name)}</span>{mine ? "Ty" : person.name}</span>
+  <span class="who"><span class="dot"></span>{mine ? "Ty" : person.name}</span>
   {#if mine}<span class="edit">Zmień</span>{/if}
   <span class="what">{card.title}</span>
-  {#if card.place}<span class="where">{card.place}</span>{/if}
+  <span class="sub">
+    {#if card.place}<span class="where">{card.place}</span>{/if}
+    <span class="src">{card.source}</span>
+  </span>
   <span class="until">{card.until}</span>
-  <span class="src">{card.source}</span>
 {/snippet}
 
 {#if mine}
@@ -42,107 +43,86 @@
 
 <style>
   .st {
+    --pc: var(--both);
+    --pc-soft: var(--both-soft);
+    --pc-ink: var(--both-ink);
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: stretch;
     min-width: 0;
-    min-height: 164px;
-    padding: 13px 14px 12px;
+    padding: 12px 14px;
     border: 0;
-    border-radius: 20px;
-    background: var(--home);
-    color: #fff;
+    border-radius: var(--radius);
+    background: var(--pc-soft);
+    color: var(--ink);
     text-align: left;
   }
 
   .st.p1 {
-    background: var(--pine);
+    --pc: var(--p1);
+    --pc-soft: var(--p1-soft);
+    --pc-ink: var(--p1-ink);
   }
 
   .st.p2 {
-    background: var(--plum);
-  }
-
-  .st.idle {
-    background: var(--porcelain);
-    color: var(--ink);
-  }
-
-  .st.idle.p1 {
-    background: var(--pine-soft);
-  }
-
-  .st.idle.p2 {
-    background: var(--plum-soft);
+    --pc: var(--p2);
+    --pc-soft: var(--p2-soft);
+    --pc-ink: var(--p2-ink);
   }
 
   .who {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 13px;
+    gap: 7px;
+    min-height: 22px;
+    color: var(--pc-ink);
+    font: 650 13px/1.2 var(--ui);
   }
 
-  .av {
-    display: inline-grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
+  .dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background: rgb(255 255 255 / 0.22);
-    color: #fff;
-    font: 600 11.5px/1 var(--num);
-  }
-
-  .idle .av {
-    background: var(--home);
-  }
-
-  .idle.p1 .av {
-    background: var(--pine);
-  }
-
-  .idle.p2 .av {
-    background: var(--plum);
+    background: var(--pc);
   }
 
   .edit {
     position: absolute;
-    top: 12px;
-    right: 12px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: rgb(255 255 255 / 0.2);
-    font-size: 11.5px;
-  }
-
-  .idle .edit {
-    background: #fff;
+    top: 10px;
+    right: 10px;
+    padding: 4px 9px;
+    border-radius: 99px;
+    background: var(--surface);
+    color: var(--pc-ink);
+    font: 600 12px/1.2 var(--ui);
   }
 
   .what {
-    margin-top: 14px;
-    font: 600 20px/1.15 var(--num);
+    margin-top: 6px;
+    font: 650 18px/1.2 var(--title);
     overflow-wrap: anywhere;
   }
 
-  .where {
-    margin-top: 3px;
-    font-size: 13.5px;
-    opacity: 0.9;
+  .idle .what {
+    color: var(--ink-2);
+  }
+
+  .sub {
+    color: var(--ink-2);
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .where::after {
+    content: " · ";
   }
 
   .until {
     margin-top: auto;
-    padding-top: 12px;
-    font: 500 30px/1 var(--num);
-    letter-spacing: -0.01em;
-  }
-
-  .src {
-    margin-top: 6px;
-    font-size: 11.5px;
-    opacity: 0.88;
+    padding-top: 6px;
+    color: var(--pc-ink);
+    font: 600 23px/1 var(--num);
   }
 </style>

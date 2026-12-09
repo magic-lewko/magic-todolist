@@ -9,7 +9,7 @@
 
 <header class="screen-header">
   <div>
-    <p class="screen-sub">{sub}</p>
+    {#if sub}<p class="screen-sub">{sub}</p>{/if}
     <h1>{title}</h1>
   </div>
   <button
