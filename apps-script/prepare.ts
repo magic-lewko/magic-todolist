@@ -1,3 +1,4 @@
+import { DEFAULT_BUDGET, formatBudget } from "../src/lib/budget.ts";
 import { DEFAULT_SECTIONS } from "../src/lib/sections.ts";
 import { columnIndex, readSettings } from "./read.ts";
 import { HEADERS, TAB } from "./schema.ts";
@@ -14,6 +15,7 @@ export const DEFAULT_SETTINGS: readonly (readonly [string, string])[] = [
   ["osoba_1", "Osoba 1"],
   ["osoba_2", "Osoba 2"],
   ["dzialy", DEFAULT_SECTIONS.join(", ")],
+  ["budzet", formatBudget(DEFAULT_BUDGET)],
 ];
 
 export interface SheetAdmin {

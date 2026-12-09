@@ -1,7 +1,15 @@
 /// <reference types="google-apps-script" />
 import { handle } from "./core.ts";
 import { googleServices } from "./google.ts";
-import { onEdit, onOpen, replaceLink, setup, showCalendarHelp, showLinks } from "./setup.ts";
+import {
+  ensureTabs,
+  onEdit,
+  onOpen,
+  replaceLink,
+  setup,
+  showCalendarHelp,
+  showLinks,
+} from "./setup.ts";
 
 /**
  * Entry points of the bundle. scripts/build-script.ts adds top-level functions with the same names,
@@ -11,6 +19,7 @@ import { onEdit, onOpen, replaceLink, setup, showCalendarHelp, showLinks } from 
 export function doPost(event: GoogleAppsScript.Events.DoPost) {
   let text: string;
   try {
+    ensureTabs();
     text = handle(event?.postData?.contents ?? "", googleServices());
   } catch (error) {
     console.error(error);

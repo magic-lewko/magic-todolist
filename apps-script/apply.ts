@@ -29,6 +29,7 @@ const HANDLERS: Record<TableName, (run: Run, change: Change) => Outcome> = {
   tasks: applyRow,
   shopping: applyRow,
   chores: applyRow,
+  expenses: applyRow,
   events: applyEvent,
   status: applyStatus,
   settings: applySettings,

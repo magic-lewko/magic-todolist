@@ -9,6 +9,9 @@
     obowiazki: "chore",
     kalendarz: "event",
     wiecej: "task",
+    budzet: "expense",
+    trening: "task",
+    jedzonko: "task",
   };
 </script>
 

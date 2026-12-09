@@ -12,7 +12,7 @@ import type { IsoDate, Snapshot } from "./types.ts";
 export const DEMO_KEY = "demo-snapshot";
 
 /** Raise when Snapshot changes shape: an older saved demo is then made again instead of read. */
-export const DEMO_SCHEMA = 2;
+export const DEMO_SCHEMA = 3;
 
 interface SavedDemo {
   schema: number;

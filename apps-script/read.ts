@@ -1,4 +1,5 @@
 import type { CellValue, SheetTable } from "../src/lib/protocol.ts";
+import { parseBudget } from "../src/lib/budget.ts";
 import { parseSections } from "../src/lib/sections.ts";
 import type { Household, Person, PersonId, Snapshot } from "../src/lib/types.ts";
 import type { Context } from "./codecs.ts";
@@ -42,7 +43,8 @@ export function readHousehold(book: Workbook): Household {
     name: settings.get(setting) || `Osoba ${index + 1}`,
   }));
   const sections = parseSections(settings.get("dzialy") ?? "");
-  return { mode: settings.get("tryb") === "solo" ? "solo" : "duo", people, sections };
+  const budget = parseBudget(settings.get("budzet") ?? "");
+  return { mode: settings.get("tryb") === "solo" ? "solo" : "duo", people, sections, budget };
 }
 
 export function rowItem(spec: TableSpec, tab: Tab, row: Raw[], context: Context): Item {
@@ -99,6 +101,7 @@ export function readSnapshot(
     tasks: table("tasks") as unknown as Snapshot["tasks"],
     shopping: table("shopping") as unknown as Snapshot["shopping"],
     chores: table("chores") as unknown as Snapshot["chores"],
+    expenses: table("expenses") as unknown as Snapshot["expenses"],
     events: [],
     statuses: [],
     calendarReady: false,

@@ -22,6 +22,14 @@ export interface Household {
   people: Person[];
   /** Shop departments in the order of the shop (Ustawienia, row "dzialy"). */
   sections: string[];
+  /** Budget categories with monthly limits (Ustawienia, row "budzet"). */
+  budget: BudgetLimit[];
+}
+
+/** A category of the budget and its monthly limit in grosze (0: no limit). */
+export interface BudgetLimit {
+  category: string;
+  limit: number;
 }
 
 export interface Task {
@@ -42,6 +50,17 @@ export interface ShopItem {
   quantity: string;
   section: string;
   bought: boolean;
+  addedBy: PersonId;
+}
+
+/** An expense typed by hand. `amount` is in grosze; `paidBy` is null when the sheet names nobody. */
+export interface Expense {
+  id: string;
+  date: IsoDate;
+  amount: number;
+  category: string;
+  note: string;
+  paidBy: PersonId | null;
   addedBy: PersonId;
 }
 
@@ -83,6 +102,7 @@ export interface Snapshot {
   tasks: Task[];
   shopping: ShopItem[];
   chores: Chore[];
+  expenses: Expense[];
   events: CalendarEvent[];
   statuses: PersonStatus[];
   /** False when the script could not read the "Dom" calendar: events are then missing, not empty. */

@@ -6,12 +6,16 @@
   import TabBar from "./components/TabBar.svelte";
   import UpdateBar from "./components/UpdateBar.svelte";
   import { app } from "./lib/app.svelte.ts";
+  import { hasAddButton } from "./lib/tabs.ts";
+  import Budget from "./screens/Budget.svelte";
   import Calendar from "./screens/Calendar.svelte";
   import Chores from "./screens/Chores.svelte";
+  import Food from "./screens/Food.svelte";
   import More from "./screens/More.svelte";
   import Shopping from "./screens/Shopping.svelte";
   import Tasks from "./screens/Tasks.svelte";
   import Today from "./screens/Today.svelte";
+  import Training from "./screens/Training.svelte";
 
   const screens = {
     dzis: Today,
@@ -20,6 +24,9 @@
     obowiazki: Chores,
     kalendarz: Calendar,
     wiecej: More,
+    budzet: Budget,
+    trening: Training,
+    jedzonko: Food,
   };
 
   const Screen = $derived(screens[app.tab]);
@@ -49,7 +56,7 @@
       <p class="wip">Wczytuję dane z arkusza…</p>
     {/if}
   </main>
-  {#if app.snapshot}
+  {#if app.snapshot && hasAddButton(app.tab)}
     <AddButton />
   {/if}
   <TabBar />

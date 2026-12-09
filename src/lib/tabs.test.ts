@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barTab, hashFor, SCREENS, tabFromHash, TABS } from "./tabs.ts";
+import { barTab, hasAddButton, hashFor, hashQuery, SCREENS, tabFromHash, TABS } from "./tabs.ts";
 
 describe("tabs", () => {
   it("reads every screen back from its address", () => {
@@ -25,5 +25,19 @@ describe("tabs", () => {
   it("lights Więcej while Obowiązki is open, and the screen itself otherwise", () => {
     expect(barTab("obowiazki")).toBe("wiecej");
     expect(barTab("zakupy")).toBe("zakupy");
+    for (const tab of ["budzet", "trening", "jedzonko"] as const)
+      expect(barTab(tab)).toBe("wiecej");
+  });
+
+  it("reads the screen and the data of a shared link", () => {
+    expect(tabFromHash("#/jedzonko?book=abc")).toBe("jedzonko");
+    expect(hashQuery("#/jedzonko?book=abc&x=1").get("book")).toBe("abc");
+    expect(hashQuery("#/trening").get("plans")).toBeNull();
+  });
+
+  it("hides the plus where the screen has its own bottom controls", () => {
+    expect(
+      ["dzis", "budzet", "trening", "jedzonko"].map((tab) => hasAddButton(tab as never)),
+    ).toEqual([true, true, false, false]);
   });
 });

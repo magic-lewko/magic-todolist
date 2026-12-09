@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_BUDGET, formatBudget } from "../src/lib/budget.ts";
 import { DEFAULT_SECTIONS } from "../src/lib/sections.ts";
 import { fillSettings, prepareTabs } from "./prepare.ts";
 import { readHousehold } from "./read.ts";
@@ -54,7 +55,9 @@ describe("Przygotuj arkusz on a sheet that is already in use", () => {
       ["osoba_1", "Mateusz", ""],
       ["osoba_2", "Ania", ""],
       ["dzialy", DEFAULT_SECTIONS.join(", "), ""],
+      ["budzet", formatBudget(DEFAULT_BUDGET), ""],
     ]);
+    expect(book.dump(TAB.expenses)).toEqual([HEADERS[TAB.expenses]]);
     expect(readHousehold(book)).toMatchObject({ mode: "solo", sections: [...DEFAULT_SECTIONS] });
   });
 
@@ -77,6 +80,6 @@ describe("Przygotuj arkusz on a sheet that is already in use", () => {
         .dump(TAB.settings)
         .slice(1)
         .map((row) => row[0]),
-    ).toEqual(["tryb", "osoba_1", "osoba_2", "dzialy"]);
+    ).toEqual(["tryb", "osoba_1", "osoba_2", "dzialy", "budzet"]);
   });
 });

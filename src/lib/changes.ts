@@ -1,5 +1,6 @@
-import type { Change, SheetTable } from "./protocol.ts";
-import type { Mode, PersonStatus, Snapshot } from "./types.ts";
+import type { Change, FieldValues, SheetTable } from "./protocol.ts";
+import { parseBudget } from "./budget.ts";
+import type { Household, Mode, PersonStatus, Snapshot } from "./types.ts";
 
 /**
  * Changes made on the phone, shown at once on top of the last data from the sheet. The screen always
@@ -26,14 +27,25 @@ function applyStatus(statuses: PersonStatus[], change: Change): PersonStatus[] {
   return label === "" ? others : [...others, { person: change.rowId, label, until }];
 }
 
+function applySetting(household: Household, row: string, values: FieldValues): Household {
+  if (row === "mode") {
+    const mode: Mode = values.mode === "solo" ? "solo" : "duo";
+    return { ...household, mode };
+  }
+  if (row === "budget") return { ...household, budget: parseBudget(String(values.budget ?? "")) };
+  return household;
+}
+
 export function applyChange(snapshot: Snapshot, change: Change): Snapshot {
   if (change.table === "status") {
     return { ...snapshot, statuses: applyStatus(snapshot.statuses, change) };
   }
   if (change.table === "settings") {
-    if (change.action !== "update" || change.rowId !== "mode") return snapshot;
-    const mode: Mode = change.values.mode === "solo" ? "solo" : "duo";
-    return { ...snapshot, household: { ...snapshot.household, mode } };
+    if (change.action !== "update") return snapshot;
+    return {
+      ...snapshot,
+      household: applySetting(snapshot.household, change.rowId, change.values),
+    };
   }
   const table: SheetTable | "events" = change.table;
   const rows = snapshot[table] as unknown as Row[];

@@ -1,6 +1,7 @@
 import type { CellValue, SheetTable } from "../src/lib/protocol.ts";
 import { addDays } from "../src/lib/dates.ts";
 import {
+  readAmount,
   readAssignee,
   readCount,
   readDate,
@@ -9,6 +10,7 @@ import {
   readStamp,
   readText,
   readTime,
+  writeAmount,
   writeAssignee,
   writeCount,
   writeDate,
@@ -26,6 +28,7 @@ export const TAB = {
   tasks: "Zadania",
   shopping: "Zakupy",
   chores: "Obowiązki",
+  expenses: "Wydatki",
   status: "Status",
   history: "Historia",
   settings: "Ustawienia",
@@ -54,6 +57,7 @@ export const HEADERS: Record<string, string[]> = {
     "nastepna_kolej",
     "termin",
   ],
+  [TAB.expenses]: ["id", "data", "kwota", "kategoria", "opis", "placil", "dodal"],
   [TAB.status]: ["osoba", "status_reczny", "do_godziny", "zmieniono"],
   [TAB.history]: ["czas", "kto", "akcja", "arkusz", "id", "zmiana", "pola"],
   [TAB.settings]: ["klucz", "wartosc", "zmieniono"],
@@ -125,6 +129,19 @@ export const TABLES: Record<SheetTable, TableSpec> = {
       quantity: text("ilosc"),
       section: text("dzial"),
       bought: flag("kupione", "tak", "nie"),
+      addedBy: { column: "dodal", read: (raw, context) => readPerson(raw, context) ?? "" },
+    },
+  },
+  expenses: {
+    tab: TAB.expenses,
+    idPrefix: "w",
+    addedBy: "dodal",
+    fields: {
+      date: date("data"),
+      amount: { column: "kwota", read: readAmount, write: writeAmount },
+      category: text("kategoria"),
+      note: text("opis"),
+      paidBy: person("placil"),
       addedBy: { column: "dodal", read: (raw, context) => readPerson(raw, context) ?? "" },
     },
   },

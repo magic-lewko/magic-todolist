@@ -1,8 +1,10 @@
 <script lang="ts">
   import { app, type AddType, type OpenSheet } from "../lib/app.svelte.ts";
   import BottomSheet from "./BottomSheet.svelte";
+  import BudgetForm from "./sheets/BudgetForm.svelte";
   import ChoreForm from "./sheets/ChoreForm.svelte";
   import EventForm from "./sheets/EventForm.svelte";
+  import ExpenseForm from "./sheets/ExpenseForm.svelte";
   import ShopForm from "./sheets/ShopForm.svelte";
   import StatusForm from "./sheets/StatusForm.svelte";
   import TaskForm from "./sheets/TaskForm.svelte";
@@ -12,6 +14,7 @@
     { type: "shop", label: "Zakup" },
     { type: "event", label: "Wydarzenie" },
     { type: "chore", label: "Obowiązek" },
+    { type: "expense", label: "Wydatek" },
   ];
 
   const TITLES: Record<OpenSheet["kind"], string> = {
@@ -19,6 +22,8 @@
     task: "Zadanie",
     shop: "Produkt",
     chore: "Obowiązek",
+    expense: "Wydatek",
+    budget: "Limity budżetu",
     status: "Twój status",
   };
 
@@ -32,7 +37,7 @@
 {#if snapshot}
   <BottomSheet open={sheet !== null} title={sheet ? TITLES[sheet.kind] : ""} onclose={close}>
     {#if sheet?.kind === "add"}
-      <div class="seg" role="group" aria-label="Co dodajesz">
+      <div class="seg types" role="group" aria-label="Co dodajesz">
         {#each ADD_TYPES as option (option.type)}
           <button
             type="button"
@@ -50,6 +55,8 @@
           <ShopForm {snapshot} onDone={close} />
         {:else if sheet.type === "event"}
           <EventForm {snapshot} onDone={close} />
+        {:else if sheet.type === "expense"}
+          <ExpenseForm {snapshot} onDone={close} />
         {:else}
           <ChoreForm {snapshot} onDone={close} />
         {/if}
@@ -63,8 +70,29 @@
     {:else if sheet?.kind === "chore"}
       {@const chore = byId(snapshot.chores, sheet.id)}
       {#if chore}<ChoreForm {snapshot} {chore} onDone={close} />{/if}
+    {:else if sheet?.kind === "expense"}
+      {@const expense = byId(snapshot.expenses, sheet.id)}
+      {#if expense}<ExpenseForm {snapshot} {expense} onDone={close} />{/if}
+    {:else if sheet?.kind === "budget"}
+      <BudgetForm {snapshot} onDone={close} />
     {:else if sheet?.kind === "status"}
       <StatusForm {snapshot} onDone={close} />
     {/if}
   </BottomSheet>
 {/if}
+
+<style>
+  .seg.types {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .seg.types button {
+    grid-column: span 2;
+    white-space: nowrap;
+  }
+
+  .seg.types button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+</style>
