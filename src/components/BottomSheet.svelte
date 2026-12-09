@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { sheetDrag } from "./sheet-drag.ts";
 
   let {
     open,
@@ -18,7 +19,9 @@
 </script>
 
 <dialog bind:this={dialog} class="sheet" aria-labelledby={titleId} {onclose}>
-  <div class="grab" aria-hidden="true"></div>
-  <h2 id={titleId}>{title}</h2>
+  <div class="sheet-top" {@attach sheetDrag}>
+    <div class="grab" aria-hidden="true"></div>
+    <h2 id={titleId}>{title}</h2>
+  </div>
   {@render children()}
 </dialog>
