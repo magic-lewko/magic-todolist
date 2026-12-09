@@ -1,3 +1,4 @@
+import { amountText, parseAmount } from "../src/lib/budget.ts";
 import type { CellValue } from "../src/lib/protocol.ts";
 import type { Assignee, ClockTime, IsoDate, Person, PersonId } from "../src/lib/types.ts";
 import type { Raw } from "./workbook.ts";
@@ -91,6 +92,20 @@ export function writeCount(value: CellValue): number {
     throw new InvalidValue("bad number");
   }
   return value;
+}
+
+/** "45,90", "45.9", 45.9 or "45 zł" -> 4590 grosze; 0 when the cell is not an amount. */
+export function readAmount(raw: Raw | undefined): number {
+  if (typeof raw === "number") return raw > 0 && Number.isFinite(raw) ? Math.round(raw * 100) : 0;
+  return parseAmount(readText(raw)) ?? 0;
+}
+
+/** Grosze -> "45,90", the way people type amounts in a Polish sheet. */
+export function writeAmount(value: CellValue): string {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > 100_000_000) {
+    throw new InvalidValue("bad amount");
+  }
+  return amountText(value);
 }
 
 export function readPerson(raw: Raw | undefined, context: Context): PersonId | null {

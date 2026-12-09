@@ -1,0 +1,325 @@
+/* Jedzonko in the look "Cisza": every colour is a token of src/styles.css, light and dark. */
+
+.food-tabs {
+  display: flex;
+  gap: 4px;
+  margin: -6px 0 14px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+
+.food-tabs button {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink-2);
+  font: 600 13.5px var(--ui);
+}
+
+.food-tabs button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.food {
+  display: grid;
+  gap: 10px;
+}
+
+.food .fcard {
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.food .fcard > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 14px 16px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.food .fcard > summary::-webkit-details-marker {
+  display: none;
+}
+
+.food .fcard > summary::after {
+  content: "";
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: end;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--ink-3);
+  border-bottom: 2px solid var(--ink-3);
+  transform: rotate(45deg) translate(-2px, -2px);
+}
+
+.food .fcard[open] > summary::after {
+  transform: rotate(-135deg) translate(-2px, -2px);
+}
+
+.food .fcard > summary > * {
+  grid-column: 1;
+}
+
+.food .fcard h2 {
+  margin: 0;
+  font: 650 16px/1.3 var(--title);
+}
+
+.food .status {
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.food .fcard[open] > summary .status.folds {
+  display: none;
+}
+
+.food .inner {
+  display: grid;
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+
+.food h3 {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  font: 650 13.5px/1.3 var(--ui);
+}
+
+.food p {
+  margin: 0;
+}
+
+.food .note {
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.food .warn {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--note-bg);
+  color: var(--note-ink);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.food .num {
+  font-family: var(--num);
+  font-variant-numeric: tabular-nums;
+}
+
+.food .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.food .row-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.food .pill {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: 600 13px var(--ui);
+  white-space: nowrap;
+  flex: none;
+}
+
+.food .pill.strong {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.food .seg {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.food .seg button {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-2);
+  font: 600 13px var(--ui);
+}
+
+.food .seg button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.food .field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.food .lbl {
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+
+.food input[type="text"],
+.food input[type="number"],
+.food select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 16px var(--ui);
+}
+
+.food .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+}
+
+.food .check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.food .rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.food .rows > li {
+  border-top: 1px solid var(--line-2);
+}
+
+.food .rows > li:first-child {
+  border-top: 0;
+}
+
+.food .ingredients {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.food .ingredients li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.food .ingredients li > :last-child {
+  color: var(--ink-2);
+  font-family: var(--num);
+  text-align: right;
+}
+
+.food .steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.food .fold > summary {
+  width: fit-content;
+  padding: 4px 0;
+  color: var(--ink-2);
+  font: 600 13.5px var(--ui);
+  cursor: pointer;
+}
+
+.food .fold[open] > summary {
+  margin-bottom: 8px;
+}
+
+.food .mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+
+.food .mini select {
+  width: auto;
+  max-width: 220px;
+  padding: 6px 10px;
+  font-size: 16px;
+}
+
+.food .dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mine);
+}
+
+.food .remove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink-2);
+}
+
+.food .remove svg,
+.food .stepper svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.food .btn {
+  margin-top: 4px;
+}

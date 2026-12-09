@@ -1,4 +1,5 @@
-import type { CellValue, Change } from "../src/lib/protocol.ts";
+import { formatBudget, parseBudget } from "../src/lib/budget.ts";
+import type { CellValue, Change, FieldValues } from "../src/lib/protocol.ts";
 import { addDays } from "../src/lib/dates.ts";
 import type { PersonStatus } from "../src/lib/types.ts";
 import {
@@ -95,25 +96,48 @@ export function settingsTab(book: Workbook): { tab: Tab; key: number } | null {
   return key === undefined || !columns.has("wartosc") ? null : { tab, key };
 }
 
-/** "Tylko ja" or "We dwoje": the only setting the app changes. */
+interface Setting {
+  name: string;
+  value(values: FieldValues): string | null;
+}
+
+/** The settings the app changes: "Tylko ja" or "We dwoje", and the budget limits. */
+const SETTINGS: Record<string, Setting> = {
+  mode: {
+    name: "tryb",
+    value: ({ mode }) => (mode === "solo" || mode === "duo" ? MODE_SETTING[mode] : null),
+  },
+  budget: {
+    name: "budzet",
+    value: ({ budget }) => (typeof budget === "string" ? formatBudget(parseBudget(budget)) : null),
+  },
+};
+
+function settingOf(change: Change): { setting: Setting; value: string } | null {
+  if (change.action !== "update" || !Object.hasOwn(SETTINGS, change.rowId)) return null;
+  const setting = SETTINGS[change.rowId];
+  const value = setting.value(change.values);
+  return value === null ? null : { setting, value };
+}
+
+/** The later change wins, also when it arrives first. */
 export function applySettings(run: Run, change: Change): Outcome {
-  if (change.action !== "update" || change.rowId !== "mode") return "skipped";
-  const mode = change.values.mode;
+  const wanted = settingOf(change);
   const settings = settingsTab(run.book);
-  if ((mode !== "solo" && mode !== "duo") || !settings) return "skipped";
+  if (!wanted || !settings) return "skipped";
   const { tab, key } = settings;
-  const value = MODE_SETTING[mode];
-  const current = tab.rows().find((row) => readText(row[key]) === "tryb");
+  const { name } = wanted.setting;
+  const current = tab.rows().find((row) => readText(row[key]) === name);
   const changed = columnIndex(tab).get("zmieniono");
   if (current && changed !== undefined && readText(current[changed]) > run.stamp) {
-    logChange(run, TAB.settings, change, "konflikt: tryb");
+    logChange(run, TAB.settings, change, `konflikt: ${name}`);
     return "conflict";
   }
-  upsert(tab, (row) => readText(row[key]) === "tryb", {
-    klucz: "tryb",
-    wartosc: value,
+  upsert(tab, (row) => readText(row[key]) === name, {
+    klucz: name,
+    wartosc: writeText(wanted.value),
     zmieniono: run.stamp,
   });
-  logChange(run, TAB.settings, change, `tryb: ${value}`, ["wartosc"]);
+  logChange(run, TAB.settings, change, `${name}: ${wanted.value}`, ["wartosc"]);
   return "applied";
 }

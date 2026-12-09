@@ -17,12 +17,13 @@ import type { Snapshot } from "./types.ts";
 export const PROTOCOL_VERSION = 1;
 
 /** Rows of the sheet. */
-export type SheetTable = "tasks" | "shopping" | "chores";
+export type SheetTable = "tasks" | "shopping" | "chores" | "expenses";
 
 /**
  * Besides the sheet rows: "events" are events of the "Dom" calendar (create only), "status" has one
  * row per person (rowId = person id, values label and until; empty label = back to the calendar),
- * and "settings" has the single row "mode" with the value `mode`.
+ * and "settings" has the rows "mode" (value `mode`) and "budget" (value `budget`, the text of
+ * Ustawienia "budzet").
  */
 export type TableName = SheetTable | "events" | "status" | "settings";
 

@@ -35,6 +35,7 @@ const TABLE_NAMES: ReadonlySet<string> = new Set<TableName>([
   "tasks",
   "shopping",
   "chores",
+  "expenses",
   "events",
   "status",
   "settings",

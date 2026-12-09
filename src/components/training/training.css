@@ -1,0 +1,248 @@
+/* Trening in the look "Cisza": the pieces its parts share. Only tokens of src/styles.css, light and dark. */
+.training {
+  display: grid;
+  gap: 12px;
+}
+
+.training h2,
+.training h3,
+.training h4,
+.training p {
+  margin: 0;
+}
+
+.training .seg {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+
+.training .seg button {
+  flex: 1;
+  min-height: 40px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink-2);
+  font: 600 14px var(--ui);
+}
+
+.training .seg button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.training .card {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.training .list-card {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  list-style: none;
+}
+
+.training .sub-h {
+  margin: 10px 4px -4px;
+  color: var(--ink-2);
+  font: 650 13.5px/1.3 var(--ui);
+}
+
+.training .card-title {
+  font: 650 17px/1.25 var(--title);
+}
+
+.training .act,
+.training .quiet {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 14px;
+  font: 600 15px var(--ui);
+}
+
+.training .act {
+  border: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.training .quiet {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.training :is(.act, .quiet):disabled,
+.training .step:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.training .wide {
+  width: 100%;
+}
+
+.training .text-btn {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: 600 14px var(--ui);
+}
+
+.training .text-btn.danger {
+  color: var(--danger);
+}
+
+.training .row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.training .in {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  /* 16px: iPhone zooms the page into a smaller field. */
+  font: 16px var(--ui);
+}
+
+.training .step,
+.training .x {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+}
+
+.training .x {
+  flex: none;
+  color: var(--ink-3);
+}
+
+.training .note {
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.training .num {
+  font-family: var(--num);
+  font-variant-numeric: tabular-nums;
+}
+
+.training .plan-note {
+  justify-self: start;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--note-bg);
+  color: var(--note-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.training .empty {
+  padding: 16px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-3);
+  font-size: 14px;
+}
+
+.training .tone {
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.training .tone.up {
+  color: var(--mine);
+}
+
+.training .tone.down {
+  color: var(--danger);
+}
+
+.training .tone.same {
+  color: var(--ink-3);
+}
+
+.training .badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--both-soft);
+  color: var(--both-ink);
+  font: 650 11.5px/1.4 var(--ui);
+  letter-spacing: 0.02em;
+  vertical-align: 0.1em;
+}
+
+.training .badge.next {
+  background: var(--mine);
+  color: var(--mine-on);
+}
+
+.training details.fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--ink-2);
+  font: 600 14px var(--ui);
+  list-style: none;
+  cursor: pointer;
+}
+
+.training details.fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.training details.fold > summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-top: -4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.training details.fold[open] > summary::after {
+  margin-top: 4px;
+  transform: rotate(-135deg);
+}
+
+.training .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

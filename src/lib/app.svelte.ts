@@ -2,7 +2,7 @@ import type { Problem } from "./sheet-sync.ts";
 import { hashFor, tabFromHash, type TabId } from "./tabs.ts";
 import type { Snapshot } from "./types.ts";
 
-export type AddType = "task" | "shop" | "event" | "chore";
+export type AddType = "task" | "shop" | "event" | "chore" | "expense";
 
 /** The bottom sheet that is open: adding, editing one row, or the status. */
 export type OpenSheet =
@@ -10,6 +10,8 @@ export type OpenSheet =
   | { kind: "task"; id: string }
   | { kind: "shop"; id: string }
   | { kind: "chore"; id: string }
+  | { kind: "expense"; id: string }
+  | { kind: "budget" }
   | { kind: "status" };
 
 class AppState {

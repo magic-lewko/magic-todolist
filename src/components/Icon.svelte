@@ -38,6 +38,20 @@
     <path
       d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"
     />
+  {:else if name === "wallet"}
+    <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3" />
+    <path
+      d="M4 7.5V18a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1v-9.5a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5z"
+    />
+    <path d="M16 14.2h.01" stroke-width="2.6" />
+  {:else if name === "dumbbell"}
+    <path d="M8.5 12h7" />
+    <rect x="4.5" y="7" width="4" height="10" rx="1.4" />
+    <rect x="15.5" y="7" width="4" height="10" rx="1.4" />
+    <path d="M2.5 10v4M21.5 10v4" />
+  {:else if name === "bowl"}
+    <path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0z" />
+    <path d="M9 20h6M10 8.5c0-1.5 1.5-1.5 1.5-3M14 8.5c0-1.5 1.5-1.5 1.5-3" />
   {:else}
     <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
     <path d="M3.5 10h17M8.5 3v4M15.5 3v4" />

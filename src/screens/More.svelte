@@ -2,6 +2,7 @@
   import Icon from "../components/Icon.svelte";
   import ScreenHeader from "../components/ScreenHeader.svelte";
   import { app } from "../lib/app.svelte.ts";
+  import { leftText, monthOf, monthSummary } from "../lib/budget.ts";
   import { choresSubtitle } from "../lib/chores.ts";
   import { today } from "../lib/dates.ts";
   import { hashFor } from "../lib/tabs.ts";
@@ -13,17 +14,28 @@
 
   const names = $derived(snapshot.household.people.map((person) => person.name).join(" i "));
   const connection = $derived(app.source === "sheet" ? "połączone z arkuszem" : "tryb demo");
+  const month = $derived(
+    monthSummary(snapshot.expenses, snapshot.household.budget, monthOf(today())),
+  );
+  const tiles = $derived([
+    { tab: "obowiazki", icon: "home", name: "Obowiązki", meta: choresSubtitle(snapshot, today()) },
+    { tab: "budzet", icon: "wallet", name: "Budżet", meta: leftText(month.spent, month.limit) },
+    { tab: "trening", icon: "dumbbell", name: "Trening", meta: "Dziennik siłowni" },
+    { tab: "jedzonko", icon: "bowl", name: "Jedzonko", meta: "Plan posiłków i szejki" },
+  ] as const);
 </script>
 
 <ScreenHeader sub="" title="Więcej" {snapshot} />
 <nav class="tiles" aria-label="Więcej">
-  <a class="tile wide" href={hashFor("obowiazki")}>
-    <span class="tile-icon"><Icon name="home" /></span>
-    <span>
-      <span class="tile-name">Obowiązki</span>
-      <span class="tile-meta">{choresSubtitle(snapshot, today())}</span>
-    </span>
-  </a>
+  {#each tiles as tile (tile.tab)}
+    <a class="tile" href={hashFor(tile.tab)}>
+      <span class="tile-icon"><Icon name={tile.icon} /></span>
+      <span>
+        <span class="tile-name">{tile.name}</span>
+        <span class="tile-meta">{tile.meta}</span>
+      </span>
+    </a>
+  {/each}
   <button type="button" class="tile wide" onclick={() => (app.settingsOpen = true)}>
     <span class="tile-icon"><Icon name="gear" /></span>
     <span>

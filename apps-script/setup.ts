@@ -85,6 +85,21 @@ function ensureCalendar() {
   PropertiesService.getScriptProperties().setProperty(CALENDAR_PROPERTY, calendar.getId());
 }
 
+/** A new version of the script may bring a new tab ("Wydatki" in T8): the web app adds it itself. */
+export function ensureTabs(): void {
+  const present = new Set(
+    spreadsheet()
+      .getSheets()
+      .map((sheet) => sheet.getName()),
+  );
+  if (Object.keys(HEADERS).every((name) => present.has(name))) return;
+  exclusive(() => {
+    prepareTabs(googleAdmin);
+    fillSettings(googleWorkbook());
+    formatTabs();
+  });
+}
+
 export function setup(): void {
   prepareTabs(googleAdmin);
   fillSettings(googleWorkbook());

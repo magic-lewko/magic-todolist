@@ -7,9 +7,12 @@ import type {
   UpdateChange,
 } from "./protocol.ts";
 import { otherPerson } from "./people.ts";
+import { formatBudget } from "./budget.ts";
 import type {
+  BudgetLimit,
   CalendarEvent,
   Chore,
+  Expense,
   IsoDate,
   Mode,
   PersonId,
@@ -88,6 +91,12 @@ export function deleteShopItem(item: ShopItem, stamp: Stamp): DeleteChange {
   return deleteRow("shopping", item.id, stamp, { name, quantity, section });
 }
 
+/** Deletes an expense unless the other person changed its amount, category or date meanwhile. */
+export function deleteExpense(expense: Expense, stamp: Stamp): DeleteChange {
+  const { amount, category, date } = expense;
+  return deleteRow("expenses", expense.id, stamp, { amount, category, date });
+}
+
 export function toggleTask(task: Task, id: string, now: Date): UpdateChange {
   return {
     id,
@@ -151,6 +160,18 @@ export function setMode(mode: Mode, stamp: Stamp): UpdateChange {
     rowId: "mode",
     action: "update",
     values: { mode },
+    from: {},
+    at: stamp.at,
+  };
+}
+
+export function setBudget(limits: readonly BudgetLimit[], stamp: Stamp): UpdateChange {
+  return {
+    id: stamp.id,
+    table: "settings",
+    rowId: "budget",
+    action: "update",
+    values: { budget: formatBudget(limits) },
     from: {},
     at: stamp.at,
   };

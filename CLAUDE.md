@@ -52,6 +52,16 @@ menu in the sheet gives each person their link.
 - Look "Cisza": every colour is a token in `src/styles.css` (light `:root`, dark
   `:root[data-theme="dark"]`); components never hard-code a colour. People keep the hues of their
   Google event colours on both phones (p1 Peacock, p2 Grape, both Banana).
+- Budget (T8): money is whole grosze in the app and text like "45,90" in the "Wydatki" tab;
+  limits are the Ustawienia row "budzet" ("Jedzenie 2000, Dom 500"), changed from the app as the
+  settings row "budget".
+- Trening (T9) and Jedzonko (T10) keep their data on the phone (localStorage `mtl-trening*`,
+  `mtl-jedzonko*`), not in the sheet; moving from the old portfolio apps goes through their backup
+  file. No photos and no QR code (they would weigh down every service worker update).
+- Recipes and training programs from paid e-books never enter this public repo in readable form:
+  recipes only as the encrypted `src/lib/food/data/recipes.bin`, whose key comes by the link
+  `#/jedzonko?book=<key>` and never goes into backups or plan links; programs only from a file
+  loaded on the phone. Do not name the e-books in code or tests.
 
 ## Gotchas
 
@@ -79,6 +89,8 @@ menu in the sheet gives each person their link.
   id in the "wydarzenie" column); the script moves or deletes it after every change of the task.
   Events it could not delete wait in Ustawienia `wydarzenia_do_usuniecia`; new events wait on the
   phone ("later") while the calendar is down.
+- A tab added by a new script version (T8 "Wydatki") is made by the web app itself on the first
+  request (`ensureTabs` in `apps-script/setup.ts`); only a new Google scope needs "Przygotuj arkusz".
 - The "Historia" tab is part of the logic: the script reads its last 5000 rows to skip changes
   sent twice ("zmiana") and to refuse a change older than the last change of a field ("czas",
   "pola"). Nobody clears it by hand.

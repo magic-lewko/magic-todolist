@@ -31,6 +31,10 @@ export default tseslint.config(
     },
   },
   {
+    files: ["src/lib/*/data/**"],
+    rules: { "max-lines": "off" },
+  },
+  {
     files: ["**/*.svelte", "**/*.svelte.ts"],
     languageOptions: { parserOptions: { parser: tseslint.parser } },
   },
