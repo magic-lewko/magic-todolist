@@ -4,6 +4,7 @@
   import { otherPerson } from "../lib/people.ts";
   import { connectWith, leaveSheet, perform, stamp } from "../lib/session.ts";
   import type { Mode } from "../lib/types.ts";
+  import { sheetDrag } from "./sheet-drag.ts";
 
   const MODES: { mode: Mode; label: string }[] = [
     { mode: "solo", label: "Tylko ja" },
@@ -43,8 +44,10 @@
   aria-labelledby="settings-title"
   onclose={() => (app.settingsOpen = false)}
 >
-  <div class="grab" aria-hidden="true"></div>
-  <h2 id="settings-title">Ustawienia</h2>
+  <div class="sheet-top" {@attach sheetDrag}>
+    <div class="grab" aria-hidden="true"></div>
+    <h2 id="settings-title">Ustawienia</h2>
+  </div>
   {#if app.source === "sheet"}
     <p class="lead">Połączono z arkuszem jako {me?.name ?? "?"}.</p>
   {:else}
