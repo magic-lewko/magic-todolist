@@ -2,7 +2,14 @@
 import type { PersonId } from "../src/lib/types.ts";
 import { CALENDAR_HELP_TITLE, showCalendarHelp, showLinks } from "./dialogs.ts";
 import { CALENDAR_NAME, CALENDAR_PROPERTY, savedCalendarId } from "./google-calendar.ts";
-import { exclusive, googleWorkbook, newKey, readKeys, spreadsheet } from "./google.ts";
+import {
+  alignTimeZone,
+  exclusive,
+  googleWorkbook,
+  newKey,
+  readKeys,
+  spreadsheet,
+} from "./google.ts";
 import { fillSettings, prepareTabs, type SheetAdmin } from "./prepare.ts";
 import { PERSON_SETTING, readHousehold } from "./read.ts";
 import { renameFromEdit, renamePerson } from "./rename.ts";
@@ -87,6 +94,7 @@ function ensureCalendar() {
 
 /** A new version of the script may bring a new tab ("Wydatki" in T8): the web app adds it itself. */
 export function ensureTabs(): void {
+  alignTimeZone();
   const present = new Set(
     spreadsheet()
       .getSheets()
@@ -101,6 +109,7 @@ export function ensureTabs(): void {
 }
 
 export function setup(): void {
+  alignTimeZone();
   prepareTabs(googleAdmin);
   fillSettings(googleWorkbook());
   formatTabs();

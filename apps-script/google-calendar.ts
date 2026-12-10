@@ -11,8 +11,8 @@ import {
 
 /**
  * The calendar "Dom" through CalendarApp. Its id is the script property "calendar_id", saved by
- * "Przygotuj arkusz" (setup.ts). Timed events use the sheet's time zone, like every time in the
- * sheet. All-day dates are midnight in the script's time zone, as CalendarApp gives and takes them.
+ * "Przygotuj arkusz" (setup.ts). Timed events and all-day dates use the household's time zone,
+ * the script's own (google.ts).
  */
 
 type GoogleCalendar = GoogleAppsScript.Calendar.Calendar;
@@ -22,23 +22,18 @@ type GoogleDate = GoogleAppsScript.Base.Date;
 export const CALENDAR_PROPERTY = "calendar_id";
 export const CALENDAR_NAME = "Dom";
 
-interface Zones {
-  sheet: string;
-  script: string;
-}
-
 export function savedCalendarId(): string | null {
   return PropertiesService.getScriptProperties().getProperty(CALENDAR_PROPERTY);
 }
 
-function toItem(event: GoogleEvent, zones: Zones): CalendarItem {
+function toItem(event: GoogleEvent, zone: string): CalendarItem {
   const day = (date: GoogleDate): LocalTime => ({
-    date: Utilities.formatDate(date, zones.script, "yyyy-MM-dd"),
+    date: Utilities.formatDate(date, zone, "yyyy-MM-dd"),
     time: "00:00",
   });
   const moment = (date: GoogleDate): LocalTime => ({
-    date: Utilities.formatDate(date, zones.sheet, "yyyy-MM-dd"),
-    time: Utilities.formatDate(date, zones.sheet, "HH:mm"),
+    date: Utilities.formatDate(date, zone, "yyyy-MM-dd"),
+    time: Utilities.formatDate(date, zone, "HH:mm"),
   });
   const allDay = event.isAllDayEvent();
   const tags: Record<string, string> = {};
@@ -59,7 +54,7 @@ function toItem(event: GoogleEvent, zones: Zones): CalendarItem {
 }
 
 /** One request to the Calendar API per 250 events, instead of a call per event field. */
-function listByApi(id: string, from: Date, to: Date, sheetZone: string): CalendarItem[] {
+function listByApi(id: string, from: Date, to: Date, zone: string): CalendarItem[] {
   const api = typeof Calendar === "undefined" ? undefined : Calendar?.Events;
   if (!api) throw new Error("The Calendar API service is off in appsscript.json.");
   const items: CalendarItem[] = [];
@@ -70,7 +65,7 @@ function listByApi(id: string, from: Date, to: Date, sheetZone: string): Calenda
       timeMax: to.toISOString(),
       singleEvents: true,
       maxResults: 250,
-      timeZone: sheetZone,
+      timeZone: zone,
       pageToken,
     });
     for (const event of page.items ?? []) {
@@ -87,21 +82,21 @@ function dress(event: GoogleEvent, item: NewItem): void {
 }
 
 /** Null until "Przygotuj arkusz" made the calendar. The calendar opens on the first use. */
-export function googleCalendar(sheetZone: () => string): CalendarPort | null {
+export function googleCalendar(homeZone: () => string): CalendarPort | null {
   const id = savedCalendarId();
   if (!id) return null;
   let opened: GoogleCalendar | null = null;
-  let zones: Zones | null = null;
   const known = new Map<string, GoogleEvent>();
   const open = (): GoogleCalendar => {
     opened ??= CalendarApp.getCalendarById(id);
     if (!opened) throw new Error("The calendar Dom is gone; run Przygotuj arkusz again.");
     return opened;
   };
-  const zone = () => (zones ??= { sheet: sheetZone(), script: Session.getScriptTimeZone() });
+  let zoneName: string | null = null;
+  const zone = () => (zoneName ??= homeZone());
   const at = (time: LocalTime) =>
-    Utilities.parseDate(`${time.date} ${time.time}`, zone().sheet, "yyyy-MM-dd HH:mm");
-  const day = (date: IsoDate) => Utilities.parseDate(date, zone().script, "yyyy-MM-dd");
+    Utilities.parseDate(`${time.date} ${time.time}`, zone(), "yyyy-MM-dd HH:mm");
+  const day = (date: IsoDate) => Utilities.parseDate(date, zone(), "yyyy-MM-dd");
   const event = (eventId: string): GoogleEvent | null => {
     const found = known.get(eventId) ?? open().getEventById(eventId);
     if (found) known.set(eventId, found);
@@ -112,7 +107,7 @@ export function googleCalendar(sheetZone: () => string): CalendarPort | null {
       const start = at({ date: from, time: "00:00" });
       const end = at({ date: to, time: "00:00" });
       try {
-        return listByApi(id, start, end, zone().sheet);
+        return listByApi(id, start, end, zone());
       } catch (error) {
         console.warn("Calendar API failed, reading event by event", error);
         return open()

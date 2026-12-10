@@ -86,10 +86,20 @@ export function newKey(person: PersonId): string {
   return key;
 }
 
-const sheetZone = () => spreadsheet().getSpreadsheetTimeZone();
+/**
+ * Every time of the household is in the script's time zone ("Europe/Warsaw" in appsscript.json).
+ * Not the sheet's: the sheet made by clasp got America/Los_Angeles, and 12:00 showed as 03:00.
+ */
+const homeZone = () => Session.getScriptTimeZone();
+
+/** Gives the sheet the household's time zone, so dates typed by hand mean the same day. */
+export function alignTimeZone(): void {
+  const book = spreadsheet();
+  if (book.getSpreadsheetTimeZone() !== homeZone()) book.setSpreadsheetTimeZone(homeZone());
+}
 
 function local(date: Date) {
-  const zone = sheetZone();
+  const zone = homeZone();
   return {
     date: Utilities.formatDate(date, zone, "yyyy-MM-dd"),
     time: Utilities.formatDate(date, zone, "HH:mm"),
@@ -116,7 +126,7 @@ export function googleServices(): Services {
     newId: (prefix) => `${prefix}-${Utilities.getUuid().replace(/-/g, "").slice(0, 16)}`,
     now: () => new Date(),
     exclusive,
-    calendar: googleCalendar(sheetZone),
+    calendar: googleCalendar(homeZone),
     log: (error) => console.error(error),
   };
 }
