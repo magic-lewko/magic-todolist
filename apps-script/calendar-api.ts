@@ -2,13 +2,13 @@
 import { TAG_KEYS, type CalendarItem } from "./calendar.ts";
 
 /**
- * An event of the Calendar API (the advanced service "Calendar"), read in the sheet's time zone,
+ * An event of the Calendar API (the advanced service "Calendar"), read in the household's time zone,
  * as the script logic sees it. Pure, so Vitest checks it without Google.
  */
 
 type ApiEvent = GoogleAppsScript.Calendar.Schema.Event;
 
-/** "2026-12-08T08:00:00+01:00" asked in the sheet's zone: the local date and time as they are. */
+/** "2026-12-08T08:00:00+01:00" asked in the household's zone: the local date and time as they are. */
 const apiMoment = (when: GoogleAppsScript.Calendar.Schema.EventDateTime | undefined) =>
   when?.date
     ? { date: when.date, time: "00:00" }
