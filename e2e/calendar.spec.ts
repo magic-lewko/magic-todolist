@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { monthTitle, weekStart } from "../src/lib/calendar.ts";
 import { addDays, longDate, today } from "../src/lib/dates.ts";
-import { proof } from "./helpers.ts";
+import { openAddForm, openSettings, proof } from "./helpers.ts";
 
 const week = (page: Page) => page.getByRole("group", { name: "Dzień tygodnia" });
 const chips = (page: Page) => page.getByRole("group", { name: "Pokaż wydarzenia" });
@@ -98,12 +98,7 @@ test("AC9 dodanie wydarzenia: Siłownia jutro o 18:00 dla obojga jest od razu w 
 }) => {
   const tomorrow = addDays(today(), 1);
   await page.goto("./#/kalendarz");
-  await page.getByRole("button", { name: "Dodaj", exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: "Dodaj" });
-  await expect(sheet.getByRole("button", { name: "Wydarzenie", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  const sheet = await openAddForm(page);
   const submit = sheet.getByRole("button", { name: "Dodaj wydarzenie" });
   await expect(submit).toBeDisabled();
   await sheet.getByLabel("Nazwa wydarzenia").fill("Siłownia");
@@ -167,7 +162,7 @@ test("AC11 tryb Tylko ja: w Kalendarzu znika filtr i wydarzenia drugiej osoby, p
   await expect(chips(page).getByRole("button")).toHaveText(["Ty", "Kuba", "Razem"]);
   await expect(titles(page)).toHaveCount(5);
 
-  await page.getByRole("button", { name: "Ustawienia" }).click();
+  await openSettings(page);
   const settings = page.getByRole("dialog", { name: "Ustawienia" });
   const mode = settings.getByRole("group", { name: "Kto korzysta z aplikacji" });
   await expect(mode.getByRole("button")).toHaveText(["Tylko ja", "We dwoje"]);
@@ -198,7 +193,7 @@ test("AC11 tryb Tylko ja: w Kalendarzu znika filtr i wydarzenia drugiej osoby, p
   await page.reload();
   await expect(chips(page).getByRole("button")).toHaveText(["Ty", "Razem"]);
 
-  await page.getByRole("button", { name: "Ustawienia" }).click();
+  await openSettings(page);
   await mode.getByRole("button", { name: "We dwoje" }).click();
   await expect(settings.getByText(/^Druga osoba: Kuba/)).toBeVisible();
   await settings.getByRole("button", { name: "Zamknij" }).click();

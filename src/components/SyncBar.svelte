@@ -21,25 +21,23 @@
     justify-content: space-between;
     gap: 12px;
     margin: 8px 18px 0;
-    padding: 7px 12px;
-    border-radius: 10px;
-    background: var(--line-2);
-    color: var(--ink-2);
+    color: var(--ink-3);
     font-size: 13px;
   }
 
   .sync-bar.warn {
-    background: var(--note-bg);
-    color: var(--note-ink);
+    color: var(--ink-2);
   }
 
   button {
     flex: none;
-    border: 1px solid currentColor;
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
     border-radius: 999px;
-    padding: 4px 11px;
-    background: none;
-    font-size: 12.5px;
+    background: transparent;
+    color: var(--ink);
+    font-size: 13px;
     font-weight: 600;
   }
 </style>

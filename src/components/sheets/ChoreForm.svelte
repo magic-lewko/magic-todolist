@@ -4,16 +4,22 @@
   import { INTERVALS, MAX_EVERY_DAYS, validEveryDays } from "../../lib/chores.ts";
   import { otherPerson } from "../../lib/people.ts";
   import { perform, rowId, stamp } from "../../lib/session.ts";
+  import type { ChoreStart } from "../../lib/guess-forms.ts";
   import type { Chore, PersonId, Snapshot } from "../../lib/types.ts";
 
-  let { snapshot, chore, onDone }: { snapshot: Snapshot; chore?: Chore; onDone: () => void } =
-    $props();
+  let {
+    snapshot,
+    chore,
+    initial,
+    onDone,
+  }: { snapshot: Snapshot; chore?: Chore; initial?: ChoreStart; onDone: () => void } = $props();
 
-  const start = untrack(() => ({
-    name: chore?.name ?? "",
-    days: chore?.everyDays ?? 7,
-    turn: chore?.nextTurn ?? snapshot.me,
-  }));
+  const start = untrack(() => {
+    const given = initial ?? { name: "", everyDays: 7, turn: snapshot.me };
+    return chore
+      ? { name: chore.name, days: chore.everyDays, turn: chore.nextTurn ?? snapshot.me }
+      : { name: given.name, days: given.everyDays, turn: given.turn };
+  });
 
   let name = $state(start.name);
   let days = $state<number | null | undefined>(start.days);

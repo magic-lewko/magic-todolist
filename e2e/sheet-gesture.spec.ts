@@ -1,9 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { proof } from "./helpers.ts";
+import { openAddForm, openSettings, proof } from "./helpers.ts";
 
 async function openAdd(page: Page): Promise<Locator> {
-  await page.getByRole("button", { name: "Dodaj", exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: "Dodaj", exact: true });
+  const sheet = await openAddForm(page);
   await expect(sheet).toBeVisible();
   return sheet;
 }
@@ -35,7 +34,7 @@ test("Uchwyt okienka: przeciągnięcie w dół zamyka, krótkie wraca na miejsce
   await expect(sheet).toBeHidden();
   await proof(page, "uchwyt-okienko-zamkniete");
 
-  await page.getByRole("button", { name: "Ustawienia" }).click();
+  await openSettings(page);
   const settings = page.getByRole("dialog", { name: "Ustawienia" });
   await expect(settings).toBeVisible();
   await dragHandle(page, settings, 300);
@@ -48,13 +47,12 @@ test("Okienko: dotknięcie przyciemnionej strony zamyka, przeciąganie po przyci
 }) => {
   await page.goto("./");
   const sheet = await openAdd(page);
-  const handle = await sheet.locator(".grab").boundingBox();
-  const types = await sheet.getByRole("group", { name: "Co dodajesz" }).boundingBox();
-  if (!handle || !types) throw new Error("No handle or type buttons");
-  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+  const when = await sheet.getByRole("group", { name: "Kiedy" }).boundingBox();
+  if (!when) throw new Error("No day buttons");
+  await page.mouse.move(when.x + 10, when.y + when.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(400);
-  await page.mouse.move(types.x + types.width - 20, types.y + types.height / 2, { steps: 8 });
+  await page.mouse.move(when.x + when.width - 10, when.y + when.height / 2, { steps: 8 });
   expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toBe("");
   await proof(page, "przyciski-bez-zaznaczenia");
   await page.mouse.up();

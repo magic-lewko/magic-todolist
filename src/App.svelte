@@ -1,17 +1,14 @@
 <script lang="ts">
-  import AddButton from "./components/AddButton.svelte";
+  import BottomBar from "./components/BottomBar.svelte";
   import Settings from "./components/Settings.svelte";
   import Sheets from "./components/Sheets.svelte";
   import SyncBar from "./components/SyncBar.svelte";
-  import TabBar from "./components/TabBar.svelte";
   import UpdateBar from "./components/UpdateBar.svelte";
   import { app } from "./lib/app.svelte.ts";
-  import { hasAddButton } from "./lib/tabs.ts";
   import Budget from "./screens/Budget.svelte";
   import Calendar from "./screens/Calendar.svelte";
   import Chores from "./screens/Chores.svelte";
   import Food from "./screens/Food.svelte";
-  import More from "./screens/More.svelte";
   import Shopping from "./screens/Shopping.svelte";
   import Tasks from "./screens/Tasks.svelte";
   import Today from "./screens/Today.svelte";
@@ -23,7 +20,6 @@
     zakupy: Shopping,
     obowiazki: Chores,
     kalendarz: Calendar,
-    wiecej: More,
     budzet: Budget,
     trening: Training,
     jedzonko: Food,
@@ -56,10 +52,9 @@
       <p class="wip">Wczytuję dane z arkusza…</p>
     {/if}
   </main>
-  {#if app.snapshot && hasAddButton(app.tab)}
-    <AddButton />
+  {#if app.snapshot}
+    <BottomBar snapshot={app.snapshot} />
   {/if}
-  <TabBar />
   <Settings />
   <Sheets />
 </div>

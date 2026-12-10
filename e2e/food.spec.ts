@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { proof } from "./helpers.ts";
+import { openSection, proof } from "./helpers.ts";
 
 /** A backup as the portfolio Jedzonko wrote it, with a made-up book key that must not stay. */
 const OLD_BACKUP = {
@@ -24,7 +24,6 @@ const OLD_BACKUP = {
 
 const GREEN = "Zielony: szpinak, kiwi, jabłko i imbir";
 
-const bar = (page: Page) => page.getByRole("navigation", { name: "Sekcje aplikacji" });
 const part = (page: Page, name: string) =>
   page.getByRole("group", { name: "Części Jedzonka" }).getByRole("button", { name, exact: true });
 const fold = (page: Page, title: string) =>
@@ -35,11 +34,7 @@ const firstShop = (page: Page) => page.locator("details[name=shop]").first();
 const plain = (text: string | null) => (text ?? "").replace(/[\u00a0\u202f]/g, " ").trim();
 
 async function openFood(page: Page): Promise<void> {
-  await bar(page).getByRole("link", { name: "Więcej" }).click();
-  await page
-    .getByRole("navigation", { name: "Więcej" })
-    .getByRole("link", { name: /^Jedzonko/ })
-    .click();
+  await openSection(page, "Jedzonko");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Jedzonko");
 }
 
@@ -126,7 +121,7 @@ test("T10 AC3 Dodaj do Zakupów: świeże z gotowania trafiają do Zakupów raz,
   await card.getByRole("button", { name: "Dodaj świeże do Zakupów" }).click();
   await expect(status).toHaveText("Wszystko z tej listy jest już w Zakupach albo odhaczone.");
 
-  await bar(page).getByRole("link", { name: "Zakupy" }).click();
+  await openSection(page, "Zakupy");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Zakupy");
   await expect.poll(() => toBuy(page)).toBe(before + added);
   for (const name of rest) {

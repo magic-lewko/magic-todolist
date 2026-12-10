@@ -1,12 +1,16 @@
+import type { AddType, Guess } from "./guess.ts";
 import type { Problem } from "./sheet-sync.ts";
 import { hashFor, tabFromHash, type TabId } from "./tabs.ts";
 import type { Snapshot } from "./types.ts";
 
-export type AddType = "task" | "shop" | "event" | "chore" | "expense";
+export type { AddType };
 
-/** The bottom sheet that is open: adding, editing one row, or the status. */
+/**
+ * The bottom sheet that is open: adding, editing one row, or the status. Adding starts with the
+ * quick field (`type` is the screen's type); `full` opens the form of `type`, filled from `draft`.
+ */
 export type OpenSheet =
-  | { kind: "add"; type: AddType }
+  | { kind: "add"; type: AddType; full?: boolean; draft?: Guess }
   | { kind: "task"; id: string }
   | { kind: "shop"; id: string }
   | { kind: "chore"; id: string }

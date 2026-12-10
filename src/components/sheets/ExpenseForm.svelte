@@ -8,17 +8,28 @@
   import { perform, rowId, stamp } from "../../lib/session.ts";
   import { sectionOptions } from "../../lib/shop.ts";
   import { hashFor } from "../../lib/tabs.ts";
+  import type { ExpenseStart } from "../../lib/guess-forms.ts";
   import type { Expense, PersonId, Snapshot } from "../../lib/types.ts";
 
-  let { snapshot, expense, onDone }: { snapshot: Snapshot; expense?: Expense; onDone: () => void } =
+  let {
+    snapshot,
+    expense,
+    initial,
+    onDone,
+  }: { snapshot: Snapshot; expense?: Expense; initial?: ExpenseStart; onDone: () => void } =
     $props();
 
   const first = untrack(() => snapshot.household.budget[0]?.category ?? "Inne");
-  let amount = $state(untrack(() => (expense ? amountText(expense.amount) : "")));
-  let category = $state(untrack(() => expense?.category ?? first));
-  let note = $state(untrack(() => expense?.note ?? ""));
-  let date = $state(untrack(() => expense?.date ?? today()));
-  let paidBy = $state<PersonId | null>(untrack(() => (expense ? expense.paidBy : snapshot.me)));
+  const start = untrack(() => initial);
+  let amount = $state(
+    untrack(() => (expense ? amountText(expense.amount) : (start?.amount ?? ""))),
+  );
+  let category = $state(untrack(() => expense?.category ?? start?.category ?? first));
+  let note = $state(untrack(() => expense?.note ?? start?.note ?? ""));
+  let date = $state(untrack(() => expense?.date ?? start?.date ?? today()));
+  let paidBy = $state<PersonId | null>(
+    untrack(() => (expense ? expense.paidBy : (start?.paidBy ?? snapshot.me))),
+  );
 
   const grosze = $derived(parseAmount(amount));
   const wrong = $derived(amount.trim() !== "" && grosze === null);

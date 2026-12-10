@@ -64,9 +64,8 @@
 
   .shake-day {
     margin-top: 4px;
-    padding: 6px 10px;
-    border-radius: 10px;
-    background: var(--surface-2);
+    padding-left: 10px;
+    border-left: 2px solid var(--line);
     color: var(--ink-2);
     font-size: 13px;
   }

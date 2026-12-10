@@ -33,26 +33,19 @@
   .list {
     margin: 0;
     padding: 0;
-    overflow: hidden;
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow);
     list-style: none;
   }
 
   .empty {
     margin: 0;
-    padding: 16px;
-    border: 1px dashed var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
     color: var(--ink-3);
-    font-size: 14px;
+    font-size: 15px;
+    line-height: 1.5;
   }
 
   .hint {
-    margin: 12px 4px 0;
+    margin: 18px 0 0;
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: 13px;
   }
 </style>

@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 export const PROOF_DIR = join("test-results", "proof");
 
@@ -32,14 +32,46 @@ export function workerVersion(page: Page): Promise<string> {
   );
 }
 
-/** Obowiązki live under "Więcej" since T7: the bar has Dziś, Zadania, Zakupy, Kalendarz, Więcej. */
-export async function openChores(page: Page): Promise<void> {
+/** The sections list behind the button with the screen name at the bottom (T11). */
+export async function openSections(page: Page): Promise<void> {
   await page
     .getByRole("navigation", { name: "Sekcje aplikacji" })
-    .getByRole("link", { name: "Więcej" })
+    .getByRole("button")
+    .first()
     .click();
+}
+
+/** Opens a screen from the sections list, e.g. openSection(page, "Zakupy"). */
+export async function openSection(page: Page, label: string): Promise<void> {
+  await openSections(page);
   await page
-    .getByRole("navigation", { name: "Więcej" })
-    .getByRole("link", { name: "Obowiązki" })
+    .getByRole("navigation", { name: "Sekcje", exact: true })
+    .getByRole("link", { name: new RegExp(`^${label}`) })
     .click();
+}
+
+export async function openSettings(page: Page): Promise<void> {
+  await openSections(page);
+  await page
+    .getByRole("navigation", { name: "Sekcje", exact: true })
+    .getByRole("button", { name: "Ustawienia", exact: true })
+    .click();
+}
+
+export async function openChores(page: Page): Promise<void> {
+  await openSection(page, "Obowiązki");
+}
+
+/**
+ * The full form of the plus (T13): the plus opens one field, "Szczegóły" opens the form of the
+ * screen's type. Returns the open sheet.
+ */
+export async function openAddForm(page: Page): Promise<Locator> {
+  await page
+    .getByRole("navigation", { name: "Sekcje aplikacji" })
+    .getByRole("button", { name: "Dodaj", exact: true })
+    .click();
+  const sheet = page.getByRole("dialog", { name: "Dodaj", exact: true });
+  await sheet.getByRole("button", { name: "Szczegóły" }).click();
+  return sheet;
 }

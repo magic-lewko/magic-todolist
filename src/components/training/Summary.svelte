@@ -40,7 +40,7 @@
 <style>
   .card.summary {
     gap: 8px;
-    border: 2px solid var(--mine);
+    border-top: 2px solid var(--mine);
   }
 
   ul {

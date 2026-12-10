@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { TAB } from "../apps-script/schema.ts";
 import { connectInSettings, FakeScript, KEY_P1 } from "./fake-script.ts";
-import { proof } from "./helpers.ts";
+import { openAddForm, proof } from "./helpers.ts";
 
 const DEMO_ORDER = ["Warzywa i owoce", "Pieczywo", "Nabiał", "Spiżarnia", "Chemia"];
 
@@ -47,7 +47,7 @@ test("AC5 zakupy: „ser” z szybkiego pola trafia do Nabiału, odhaczony idzie
   page,
 }) => {
   await openShopping(page);
-  await expect(subtitle(page)).toHaveText("7 rzeczy do kupienia");
+  await expect(subtitle(page)).toHaveText("7 rzeczy");
   await expect(headings(page)).toHaveText([...DEMO_ORDER, "W koszyku"]);
 
   await quickAdd(page, "ser");
@@ -56,8 +56,8 @@ test("AC5 zakupy: „ser” z szybkiego pola trafia do Nabiału, odhaczony idzie
   await expect(field).toHaveValue("");
   const added = group(page, "Nabiał").getByRole("listitem").last();
   await expect(added.getByRole("checkbox", { name: "Ser", exact: true })).toBeVisible();
-  await expect(added.getByRole("img", { name: "Dodane przez: Ola" })).toBeVisible();
-  await expect(subtitle(page)).toHaveText("8 rzeczy do kupienia");
+  await expect(added.getByRole("img")).toHaveCount(0);
+  await expect(subtitle(page)).toHaveText("8 rzeczy");
   await proof(page, "AC5-szybkie-dodanie");
 
   await item(page, "Ser").click();
@@ -71,7 +71,7 @@ test("AC5 zakupy: „ser” z szybkiego pola trafia do Nabiału, odhaczony idzie
     "true",
   );
   await expect(group(page, "Nabiał").getByText("Ser", { exact: true })).toHaveCount(0);
-  await expect(subtitle(page)).toHaveText("7 rzeczy do kupienia");
+  await expect(subtitle(page)).toHaveText("7 rzeczy");
   await expect(cart.getByRole("listitem")).toHaveCount(3);
   await showInMiddle(cart);
   await proof(page, "AC5-w-koszyku");
@@ -88,7 +88,7 @@ test("AC5 zakupy: „ser” z szybkiego pola trafia do Nabiału, odhaczony idzie
   await expect(headings(page)).toHaveText(DEMO_ORDER);
   await page.reload();
   await expect(headings(page)).toHaveText(DEMO_ORDER);
-  await expect(subtitle(page)).toHaveText("7 rzeczy do kupienia");
+  await expect(subtitle(page)).toHaveText("7 rzeczy");
   await showInMiddle(headings(page).last());
   await proof(page, "AC5-wyczysc-kupione");
 });
@@ -96,10 +96,8 @@ test("AC5 zakupy: „ser” z szybkiego pola trafia do Nabiału, odhaczony idzie
 test("AC5 zakupy: „+” daje formularz z ilością i działem, dział idzie za nazwą, dopóki go nie zmienisz", async ({
   page,
 }) => {
-  await page.goto("./");
-  await page.getByRole("button", { name: "Dodaj", exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: "Dodaj" });
-  await sheet.getByRole("button", { name: "Zakup" }).click();
+  await page.goto("./#/zakupy");
+  const sheet = await openAddForm(page);
   const name = sheet.getByLabel("Co kupić?");
   const department = sheet.getByLabel("Dział");
   const submit = sheet.getByRole("button", { name: "Dodaj do listy" });
@@ -164,11 +162,11 @@ test("AC5 zakupy: stuknięcie w produkt pozwala go poprawić albo usunąć", asy
   await expect(sheet).toBeHidden();
   expect(questions).toEqual(["Usunąć „Chleb razowy” z listy?", "Usunąć „Chleb razowy” z listy?"]);
   await expect(page.getByText("Chleb razowy")).toHaveCount(0);
-  await expect(subtitle(page)).toHaveText("6 rzeczy do kupienia");
+  await expect(subtitle(page)).toHaveText("6 rzeczy");
   await proof(page, "AC5-usuniecie");
 });
 
-test("AC5 zakupy z arkuszem: działy w kolejności z Ustawień, kto dodał, „Wyczyść kupione” usuwa wiersze", async ({
+test("AC5 zakupy z arkuszem: działy w kolejności z Ustawień, „Wyczyść kupione” usuwa wiersze", async ({
   page,
   context,
 }) => {
@@ -188,9 +186,6 @@ test("AC5 zakupy z arkuszem: działy w kolejności z Ustawień, kto dodał, „W
 
   await expect(headings(page)).toHaveText(["Chemia", "Nabiał", "Inne", "W koszyku"]);
   await expect(group(page, "Inne")).toContainText("Pomidory");
-  await expect(
-    group(page, "Nabiał").getByRole("img", { name: "Dodane przez: Ania" }),
-  ).toBeVisible();
   await quickAdd(page, "kawa");
   await expect(group(page, "Inne")).toContainText("Kawa");
   await item(page, "Mleko").click();

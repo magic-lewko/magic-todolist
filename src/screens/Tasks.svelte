@@ -87,12 +87,12 @@
 
   .chip {
     flex: none;
-    padding: 6px 13px;
+    padding: 5px 12px;
     border: 1px solid var(--line);
-    border-radius: 99px;
-    background: var(--surface);
+    border-radius: 999px;
+    background: transparent;
     color: var(--ink-2);
-    font: 600 13.5px var(--ui);
+    font: 14px var(--ui);
     white-space: nowrap;
   }
 
@@ -105,48 +105,42 @@
   .sec-h {
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
-    margin: 24px 2px 9px;
-  }
-
-  .group:first-of-type .sec-h {
-    margin-top: 14px;
+    gap: 8px;
+    margin: 22px 0 0;
+    color: var(--ink-3);
+    font: 600 13px/1.5 var(--ui);
   }
 
   .sec-h h2 {
     margin: 0;
-    font: 650 17px/1.2 var(--title);
+    font: inherit;
   }
 
   .cnt {
-    color: var(--ink-3);
-    font: 600 14px var(--num);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
   }
 
   .list {
     margin: 0;
     padding: 0;
-    overflow: hidden;
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow);
     list-style: none;
   }
 
   .empty {
-    margin-top: 14px;
-    border-radius: var(--radius);
+    margin-top: 18px;
   }
 
   .more {
     display: block;
-    margin: 16px auto 10px;
+    margin: 18px 0 6px;
+    padding: 0;
     border: 0;
     background: none;
-    color: var(--ink-2);
-    font-size: 14px;
+    color: var(--ink-3);
+    font-size: 15px;
     text-decoration: underline;
+    text-decoration-color: var(--line);
     text-underline-offset: 3px;
   }
 </style>

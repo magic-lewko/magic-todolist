@@ -1,17 +1,10 @@
 <script lang="ts">
-  import ChoreRow from "../components/ChoreRow.svelte";
-  import Icon from "../components/Icon.svelte";
-  import ScreenHeader from "../components/ScreenHeader.svelte";
-  import StatusCard from "../components/StatusCard.svelte";
-  import TaskRow from "../components/TaskRow.svelte";
-  import Timeline from "../components/Timeline.svelte";
-  import { choresForToday } from "../lib/chores.ts";
+  import TodayRow from "../components/TodayRow.svelte";
+  import { app } from "../lib/app.svelte.ts";
   import { longDate, today } from "../lib/dates.ts";
-  import { clock, greeting, shopCard, tasksForToday } from "../lib/day-view.ts";
-  import { isSolo } from "../lib/people.ts";
-  import { toggle } from "../lib/session.ts";
+  import { shopAndBudget, todayRows } from "../lib/day-view.ts";
   import { hashFor } from "../lib/tabs.ts";
-  import { lanePeople } from "../lib/timeline.ts";
+  import { todaySentences } from "../lib/today-text.ts";
   import type { Snapshot } from "../lib/types.ts";
 
   let { snapshot }: { snapshot: Snapshot } = $props();
@@ -29,158 +22,133 @@
   });
 
   const day = $derived(today(now));
-  const people = $derived(lanePeople(snapshot));
-  const solo = $derived(isSolo(snapshot.household));
-  const tasks = $derived(tasksForToday(snapshot, day));
-  const chores = $derived(choresForToday(snapshot, day));
-  const shop = $derived(shopCard(snapshot));
+  const say = $derived(todaySentences(snapshot, now));
+  const rows = $derived(todayRows(snapshot, day));
+  const quiet = $derived(shopAndBudget(snapshot, day));
 </script>
 
-<ScreenHeader sub={greeting(now)} title={longDate(day)} {snapshot} />
+<h1 class="visually-hidden">Dziś</h1>
+<p class="date">{longDate(day)}</p>
+<button
+  type="button"
+  class="say me"
+  aria-label="{say.me} Zmień status"
+  onclick={() => (app.sheet = { kind: "status" })}
+>
+  <i class="dot mine" aria-hidden="true"></i><span>{say.me}</span>
+</button>
+{#if say.other}
+  <p class="say other"><i class="dot other" aria-hidden="true"></i><span>{say.other}</span></p>
+{/if}
+{#if say.together}
+  <p class="say other"><i class="dot both" aria-hidden="true"></i><span>{say.together}</span></p>
+{/if}
 
-<div class="sec-h first">
-  <h2>Teraz</h2>
-  <span class="cnt">{clock(now)}</span>
-</div>
-<div class="now" class:solo={people.length === 1}>
-  {#each people as person (person.id)}
-    <StatusCard {snapshot} {person} {now} />
-  {/each}
-</div>
-<Timeline {snapshot} {day} {now} />
-
-<div class="sec-h">
-  <h2>Na dziś</h2>
-  {#if tasks.length > 0}<span class="cnt">{tasks.length}</span>{/if}
-</div>
-{#if tasks.length === 0}
-  <p class="empty">Na dziś nic. Dodaj zadanie przyciskiem plus.</p>
+<p class="label" id="today-list">Do zrobienia dziś</p>
+{#if rows.length === 0}
+  <p class="empty">Na dziś nic do zrobienia.</p>
 {:else}
-  <ul class="list" aria-label="Na dziś">
-    {#each tasks as task (task.id)}
-      <TaskRow
-        {task}
-        today={day}
-        people={snapshot.household.people}
-        {solo}
-        me={snapshot.me}
-        ontoggle={() => void toggle(task)}
-      />
+  <ul class="list" aria-labelledby="today-list">
+    {#each rows as row (`${row.kind}-${row.id}`)}
+      <TodayRow {row} {snapshot} {day} />
     {/each}
   </ul>
 {/if}
 
-{#if chores.length > 0}
-  <div class="sec-h">
-    <h2>Obowiązki</h2>
-    <span class="cnt">{chores.length}</span>
-  </div>
-  <ul class="list" aria-label="Obowiązki na dziś">
-    {#each chores as chore (chore.id)}
-      <ChoreRow {chore} {snapshot} {day} />
-    {/each}
-  </ul>
-{/if}
-
-<div class="sec-h">
-  <h2>Zakupy</h2>
-</div>
-<a class="shopcard" href={hashFor("zakupy")}>
-  <span class="txt">
-    <b>{shop.title}</b>
-    <span>{shop.line}</span>
-  </span>
-  <Icon name="basket" />
-</a>
+<p class="quiet">
+  {#each quiet as part, index (index)}{#if part.tab}<a href={hashFor(part.tab)}>
+        {part.text}
+      </a>{:else}{part.text}{/if}{/each}
+</p>
 
 <style>
-  .sec-h {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
-    margin: 24px 2px 9px;
-  }
-
-  .sec-h.first {
-    margin-top: 4px;
-  }
-
-  .sec-h h2 {
-    margin: 0;
-    font: 650 17px/1.2 var(--title);
-  }
-
-  .cnt {
+  .date {
+    margin: 0 0 14px;
     color: var(--ink-3);
-    font: 600 14px var(--num);
+    font-size: 14px;
   }
 
-  .now {
+  .say {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    grid-template-columns: 8px 1fr;
+    column-gap: 12px;
+    margin: 0 0 8px;
   }
 
-  .now.solo {
-    grid-template-columns: 1fr;
+  .say .dot {
+    margin-top: 0.62em;
+  }
+
+  .say.me {
+    width: 100%;
+    margin-bottom: 14px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: 600 24px/1.22 var(--title);
+    letter-spacing: -0.015em;
+    text-align: left;
+  }
+
+  .say.other {
+    color: var(--ink-2);
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .dot.mine {
+    background: var(--mine);
+  }
+
+  .dot.other {
+    background: var(--other);
+  }
+
+  .dot.both {
+    background: var(--both);
+  }
+
+  .label {
+    margin: 24px 0 2px;
+    color: var(--ink-3);
+    font-size: 13px;
+    font-weight: 600;
   }
 
   .list {
     margin: 0;
     padding: 0;
-    overflow: hidden;
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow);
     list-style: none;
   }
 
   .empty {
     margin: 0;
-    padding: 16px;
-    border: 1px dashed var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
+    padding: 8px 0;
     color: var(--ink-3);
-    font-size: 14px;
+    font-size: 16px;
+    line-height: 1.35;
   }
 
-  .shopcard {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 12px 14px;
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow);
+  .quiet {
+    margin: 18px 0 0;
+    color: var(--ink-3);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .quiet a {
     color: var(--ink);
-    text-decoration: none;
-  }
-
-  .txt {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .txt b {
-    display: block;
-    font: 650 15px/1.3 var(--title);
-  }
-
-  .txt span {
-    display: block;
-    overflow: hidden;
-    color: var(--ink-3);
-    font-size: 13.5px;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .shopcard :global(.icon) {
-    flex: none;
-    width: 24px;
-    height: 24px;
-    color: var(--ink-2);
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
   }
 </style>

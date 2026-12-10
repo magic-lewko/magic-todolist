@@ -40,15 +40,9 @@
 <style>
   .row {
     display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 56px;
-    padding: 11px 14px;
-    border-top: 1px solid var(--line);
-  }
-
-  .row:first-child {
-    border-top: 0;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 10px 0;
   }
 
   .t {
@@ -62,9 +56,8 @@
     padding: 0;
     border: 0;
     background: none;
-    font-weight: 560;
-    font-size: 15px;
-    line-height: 1.3;
+    font-size: 16px;
+    line-height: 1.35;
     text-align: left;
     overflow-wrap: anywhere;
   }
@@ -72,40 +65,36 @@
   .meta {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    gap: 0 6px;
     margin-top: 2px;
     color: var(--ink-3);
     font-size: 13px;
   }
 
-  .meta > span + span {
-    margin-left: 8px;
-    padding-left: 8px;
-    border-left: 1px solid var(--line);
+  .meta > span + span::before {
+    content: "·";
+    margin-right: 6px;
   }
 
   .late {
     color: var(--danger);
-    font-weight: 600;
   }
 
   .bar {
-    height: 4px;
-    margin-top: 9px;
+    height: 2px;
+    margin-top: 8px;
     overflow: hidden;
-    border-radius: 2px;
-    background: var(--surface-2);
+    background: var(--line-2);
   }
 
   .bar i {
     display: block;
     height: 100%;
-    border-radius: 2px;
     background: var(--ink-3);
   }
 
   .bar.soon i {
-    background: var(--warn);
+    background: var(--ink);
   }
 
   .bar.late i {
@@ -118,12 +107,12 @@
     padding: 0 14px;
     border: 1px solid var(--line);
     border-radius: 999px;
-    background: var(--surface-2);
+    background: transparent;
     color: var(--ink);
     font: 600 13px var(--ui);
   }
 
   .btn-sm:active {
-    background: var(--line);
+    background: var(--surface-2);
   }
 </style>

@@ -5,9 +5,16 @@
   let {
     open,
     title,
+    bare = false,
     onclose,
     children,
-  }: { open: boolean; title: string; onclose: () => void; children: Snippet } = $props();
+  }: {
+    open: boolean;
+    title: string;
+    bare?: boolean;
+    onclose: () => void;
+    children: Snippet;
+  } = $props();
 
   const titleId = $props.id();
   let dialog: HTMLDialogElement;
@@ -21,7 +28,7 @@
 <dialog bind:this={dialog} class="sheet" aria-labelledby={titleId} {onclose}>
   <div class="sheet-top" {@attach sheetDrag}>
     <div class="grab" aria-hidden="true"></div>
-    <h2 id={titleId}>{title}</h2>
+    <h2 id={titleId} class:visually-hidden={bare}>{title}</h2>
   </div>
   {@render children()}
 </dialog>

@@ -29,7 +29,6 @@
   const ownerLabel = $derived(
     task.who === "both" ? "Razem" : (people.find((person) => person.id === task.who)?.name ?? "?"),
   );
-  const chip = $derived(task.who === me ? "Ty" : ownerLabel);
 </script>
 
 <li class="row" class:done={task.done}>
@@ -39,6 +38,7 @@
     role="checkbox"
     aria-checked={task.done}
     aria-label={task.title}
+    title={solo ? undefined : ownerLabel}
     onclick={ontoggle}
   >
     {#if task.done}
@@ -47,36 +47,27 @@
   </button>
   <div class="t">
     <button type="button" class="open" onclick={() => (app.sheet = { kind: "task", id: task.id })}>
-      <b>{task.title}</b>
+      {task.title}
     </button>
-    <div class="meta">
-      {#if !solo}
-        <i class="who {task.who}" role="img" aria-label={ownerLabel} title={ownerLabel}>{chip}</i>
-      {/if}
+    <small class="meta">
       <span class:late>{due}</span>
       {#if task.time}<span>{task.time}</span>{/if}
       {#if task.inCalendar}<span>w kalendarzu</span>{/if}
-    </div>
+    </small>
   </div>
 </li>
 
 <style>
   .row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 56px;
-    padding: 10px 14px;
-    border-top: 1px solid var(--line);
-  }
-
-  .row:first-child {
-    border-top: 0;
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    column-gap: 14px;
+    align-items: start;
+    padding: 8px 0;
   }
 
   .t {
     position: relative;
-    flex: 1;
     min-width: 0;
   }
 
@@ -86,12 +77,15 @@
     padding: 0;
     border: 0;
     background: none;
+    font-size: 16px;
+    line-height: 1.35;
     text-align: left;
+    overflow-wrap: anywhere;
   }
 
   .open::after {
     position: absolute;
-    inset: -10px 0;
+    inset: -8px 0;
     content: "";
   }
 
@@ -104,15 +98,7 @@
     outline: 2px solid var(--focus);
   }
 
-  .t b {
-    display: block;
-    font-weight: 560;
-    font-size: 15px;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
-  }
-
-  .done .t b {
+  .done .open {
     color: var(--ink-3);
     text-decoration: line-through;
   }
@@ -120,76 +106,58 @@
   .meta {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 2px 0;
-    margin-top: 3px;
+    gap: 0 6px;
+    margin-top: 2px;
     color: var(--ink-3);
     font-size: 13px;
-    line-height: 1.35;
   }
 
-  .meta > span + span {
-    margin-left: 8px;
-    padding-left: 8px;
-    border-left: 1px solid var(--line);
+  .meta > span + span::before {
+    content: "·";
+    margin-right: 6px;
   }
 
   .late {
     color: var(--danger);
-    font-weight: 600;
-  }
-
-  .who {
-    margin-right: 7px;
-    padding: 3px 7px;
-    border-radius: 99px;
-    background: var(--both-soft);
-    color: var(--both-ink);
-    font: normal 650 11px/1 var(--ui);
-  }
-
-  .who.p1 {
-    background: var(--p1-soft);
-    color: var(--p1-ink);
-  }
-
-  .who.p2 {
-    background: var(--p2-soft);
-    color: var(--p2-ink);
   }
 
   .chk {
     --pc: var(--both);
-    --pc-on: var(--both-on);
-    flex: none;
+    position: relative;
     display: grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
     padding: 0;
     border: 2px solid var(--pc);
     border-radius: 50%;
     background: transparent;
-    color: var(--pc-on);
+    color: var(--surface);
+  }
+
+  .chk::after {
+    content: "";
+    position: absolute;
+    inset: -11px;
   }
 
   .chk.p1 {
     --pc: var(--p1);
-    --pc-on: var(--p1-on);
   }
 
   .chk.p2 {
     --pc: var(--p2);
-    --pc-on: var(--p2-on);
   }
 
-  .chk[aria-checked="true"] {
-    background: var(--pc);
+  .done .chk {
+    border-color: var(--ink-3);
+    background: var(--ink-3);
   }
 
   .chk svg {
-    width: 15px;
-    height: 15px;
+    width: 13px;
+    height: 13px;
     fill: none;
     stroke: currentColor;
     stroke-width: 3;

@@ -77,8 +77,8 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px 14px 12px 16px;
-    border-top: 1px solid var(--line);
+    padding: 12px 0;
+    border-top: 1px solid var(--line-2);
   }
 
   .start:first-child {

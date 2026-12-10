@@ -17,22 +17,32 @@
   } from "../../lib/event-form.ts";
   import { perform, rowId, stamp } from "../../lib/session.ts";
   import { hashFor } from "../../lib/tabs.ts";
+  import { guessedFormDay, type EventStart } from "../../lib/guess-forms.ts";
   import type { Assignee, Snapshot } from "../../lib/types.ts";
 
-  let { snapshot, onDone }: { snapshot: Snapshot; onDone: () => void } = $props();
+  let {
+    snapshot,
+    initial,
+    onDone,
+  }: { snapshot: Snapshot; initial?: EventStart; onDone: () => void } = $props();
 
   const uid = $props.id();
   const now = today();
   const range = calendarWindow(now);
-  const first = startDay(app.tab === "kalendarz" ? calendarView.day : null, now, range);
+  const given = untrack(() => initial);
+  const calendarDay = app.tab === "kalendarz" ? calendarView.day : null;
+  const first = given?.date
+    ? guessedFormDay(given.date, now, range)
+    : startDay(calendarDay, now, range);
 
-  let title = $state("");
-  let who = $state<Assignee>(untrack(() => snapshot.me));
+  let title = $state(given?.title ?? "");
+  let who = $state<Assignee>(untrack(() => given?.who ?? snapshot.me));
   let choice = $state(first.choice);
   let otherDate = $state(first.other);
-  let start = $state(DEFAULT_START);
-  let end = $state(DEFAULT_END);
+  let start = $state(given?.start ?? DEFAULT_START);
+  let end = $state(given?.end ?? DEFAULT_END);
   let place = $state("");
+  const times = $derived([...new Set([...TIME_OPTIONS, start, end])].sort());
 
   const owners = $derived(ownerChoices(snapshot.household, snapshot.me));
   const date = $derived(chosenDate({ choice, other: otherDate }, now));
@@ -99,13 +109,13 @@
         value={start}
         onchange={(event) => pickStart(event.currentTarget.value)}
       >
-        {#each TIME_OPTIONS as time (time)}<option value={time}>{time}</option>{/each}
+        {#each times as time (time)}<option value={time}>{time}</option>{/each}
       </select>
     </div>
     <div class="field">
       <label class="lbl" for="{uid}-end">Do</label>
       <select id="{uid}-end" bind:value={end}>
-        {#each TIME_OPTIONS as time (time)}<option value={time}>{time}</option>{/each}
+        {#each times as time (time)}<option value={time}>{time}</option>{/each}
       </select>
     </div>
   </div>

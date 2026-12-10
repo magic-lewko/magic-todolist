@@ -1,4 +1,5 @@
 import type { BrowserContext, Page, Route } from "@playwright/test";
+import { openSettings } from "./helpers.ts";
 import { handle } from "../apps-script/core.ts";
 import { TAB } from "../apps-script/schema.ts";
 import type { CalendarItem } from "../apps-script/calendar.ts";
@@ -115,7 +116,7 @@ export class FakeScript {
 /** Connects the app through the settings panel, the way a person pastes the link. */
 export async function connectInSettings(page: Page, key: string): Promise<void> {
   const dialog = page.getByRole("dialog", { name: "Ustawienia" });
-  if (!(await dialog.isVisible())) await page.getByRole("button", { name: "Ustawienia" }).click();
+  if (!(await dialog.isVisible())) await openSettings(page);
   await dialog.getByLabel(/link do arkusza/i).fill(linkFor(key));
   await dialog.getByRole("button", { name: "Połącz" }).click();
 }

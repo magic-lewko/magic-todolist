@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { addDays, dayLabel, today } from "../src/lib/dates.ts";
-import { proof } from "./helpers.ts";
+import { openAddForm, proof } from "./helpers.ts";
 
 const day = today();
 const label = (offset: number) => dayLabel(addDays(day, offset), day);
@@ -23,10 +23,10 @@ test("AC2 lista zadań: filtry, grupy z liczbami, zrobione i pusty widok", async
   await expect(groupCounts(page)).toHaveText(["1", "2", "1", "4", "1"]);
   await expect(group(page, "Zaległe").getByText(`zaległe, ${label(-2)}`)).toBeVisible();
   const forBoth = rowOf(page, "Zamówić choinkę");
-  await expect(forBoth.getByRole("img", { name: "Razem" })).toBeVisible();
-  await expect(rowOf(page, "Odebrać paczkę z paczkomatu").getByRole("img")).toHaveAccessibleName(
-    "Kuba",
-  );
+  await expect(forBoth.getByRole("checkbox")).toHaveAccessibleDescription("Razem");
+  await expect(
+    rowOf(page, "Odebrać paczkę z paczkomatu").getByRole("checkbox"),
+  ).toHaveAccessibleDescription("Kuba");
   await proof(page, "AC2-wszystkie");
 
   await chip("Moje").click();
@@ -71,12 +71,7 @@ test("AC3 dodanie zadania: plus, Jutro o 18:00 z kalendarzem, zadanie od razu w 
   page,
 }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "Dodaj", exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: "Dodaj", exact: true });
-  await expect(sheet.getByRole("button", { name: "Zadanie", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  const sheet = await openAddForm(page);
   const add = sheet.getByRole("button", { name: "Dodaj zadanie" });
   const title = sheet.getByLabel("Co trzeba zrobić?");
   await expect(title).toHaveAttribute("placeholder", "np. Odebrać garnitur z pralni");
@@ -110,7 +105,7 @@ test("AC3 dodanie zadania: plus, Jutro o 18:00 z kalendarzem, zadanie od razu w 
     .getByRole("listitem")
     .filter({ hasText: "Odebrać garnitur z pralni" });
   await expect(row.locator(".meta span")).toHaveText(["Jutro", "18:00", "w kalendarzu"]);
-  await expect(row.getByRole("img")).toHaveAccessibleName("Ola");
+  await expect(row.getByRole("checkbox")).toHaveAccessibleDescription("Ola");
   await expect(groupCounts(page).nth(2)).toHaveText("2");
   await proof(page, "AC3-dodane-zadanie");
 });
@@ -209,8 +204,7 @@ test("AC11 Tylko ja w Zadaniach: bez filtrów, bez „Dla kogo” i bez kółek 
   await expect(page.getByRole("main").getByRole("img")).toHaveCount(0);
   await expect(page.locator(".chk:not(.p1)")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Dodaj", exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: "Dodaj", exact: true });
+  const sheet = await openAddForm(page);
   await expect(sheet.getByRole("group", { name: "Kiedy" })).toBeVisible();
   await expect(sheet.getByRole("group", { name: "Dla kogo" })).toHaveCount(0);
   await sheet.getByLabel("Co trzeba zrobić?").fill("Podlać kwiaty u sąsiadki");

@@ -19,19 +19,15 @@
 <style>
   .ev {
     display: grid;
-    grid-template-columns: 48px 4px 1fr;
-    gap: 12px;
-    min-height: 56px;
-    padding: 11px 14px;
-    border-top: 1px solid var(--line);
-  }
-
-  .ev:first-child {
-    border-top: 0;
+    grid-template-columns: 48px 3px 1fr;
+    column-gap: 12px;
+    padding: 8px 0;
   }
 
   .tm {
-    font: 500 15px/1.3 var(--num);
+    font-size: 15px;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
   }
 
   .tm small {
@@ -41,7 +37,7 @@
   }
 
   .tm.note {
-    color: var(--ink-2);
+    color: var(--ink-3);
     font-size: 13px;
   }
 
@@ -67,8 +63,9 @@
 
   .t b {
     display: block;
-    font-weight: 560;
-    line-height: 1.3;
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 1.35;
     overflow-wrap: anywhere;
   }
 

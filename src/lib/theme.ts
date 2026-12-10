@@ -6,7 +6,7 @@ export type Theme = "light" | "dark";
 export const THEME_KEY = "mtl-theme";
 
 /** The colour of the phone's status bar, the same as the page background of each theme. */
-export const BAR_COLOR: Record<Theme, string> = { light: "#f3f5f3", dark: "#0e1313" };
+export const BAR_COLOR: Record<Theme, string> = { light: "#ffffff", dark: "#172020" };
 
 export const THEME_CHOICES: { choice: ThemeChoice; label: string }[] = [
   { choice: "auto", label: "Auto" },

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { proof } from "./helpers.ts";
+import { openSection, proof } from "./helpers.ts";
 
 /** A small made-up programs file: the shape of a real one, none of its content. */
 const PROGRAMS = {
@@ -73,14 +73,7 @@ const seconds = (clock: string) => {
 
 async function openFromMore(page: Page): Promise<void> {
   await page.goto("./");
-  await page
-    .getByRole("navigation", { name: "Sekcje aplikacji" })
-    .getByRole("link", { name: "Więcej" })
-    .click();
-  await page
-    .getByRole("navigation", { name: "Więcej" })
-    .getByRole("link", { name: /^Trening/ })
-    .click();
+  await openSection(page, "Trening");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Trening");
 }
 

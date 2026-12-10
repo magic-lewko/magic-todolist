@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { app } from "../lib/app.svelte.ts";
-  import { formatAmount, leftText, share, type MonthSummary } from "../lib/budget.ts";
+  import { formatAmount, share, type MonthSummary } from "../lib/budget.ts";
+  import { categoryText, headline } from "../lib/budget-view.ts";
   import { isSolo } from "../lib/people.ts";
   import type { Snapshot } from "../lib/types.ts";
 
   let { summary, snapshot }: { summary: MonthSummary; snapshot: Snapshot } = $props();
 
-  const over = $derived(summary.limit > 0 && summary.spent > summary.limit);
+  const head = $derived(headline(summary.spent, summary.limit));
   const payers = $derived(
     isSolo(snapshot.household)
       ? []
@@ -19,57 +19,37 @@
   const width = (spent: number, limit: number) => `${Math.round(share(spent, limit) * 100)}%`;
 </script>
 
-<section class="card total" aria-label="Ten miesiąc">
-  <p class="left" class:over>{leftText(summary.spent, summary.limit)}</p>
-  <p class="of">
-    Wydane {formatAmount(summary.spent)}{#if summary.limit > 0}&nbsp;z {formatAmount(
-        summary.limit,
-      )}{/if}
-  </p>
+<section aria-label="Ten miesiąc">
+  <p class="big" class:over={head.over}>{head.amount}<small>&nbsp;zł</small></p>
+  <p class="under">{head.under}</p>
   {#if summary.limit > 0}
-    <div class="bar" class:over aria-hidden="true">
-      <i style:width={width(summary.spent, summary.limit)}></i>
+    <div class="meter" class:over={head.over} aria-hidden="true">
+      <span style:width={width(summary.spent, summary.limit)}></span>
     </div>
   {/if}
   {#if payers.length > 0}
     <ul class="payers" aria-label="Kto płacił">
       {#each payers as payer (payer.person.id)}
         <li>
-          <i class="dot" class:mine={payer.mine} aria-hidden="true"></i>
-          <span>{payer.person.name}</span>
-          <b>{formatAmount(payer.spent)}</b>
+          <i class="dot" class:mine={payer.mine} aria-hidden="true"></i>{payer.person.name}
+          <span class="num">{formatAmount(payer.spent)}</span>
         </li>
       {/each}
     </ul>
   {/if}
 </section>
 
-<section class="cats" aria-labelledby="cats-title">
-  <div class="head">
-    <h2 id="cats-title">Kategorie</h2>
-    <button type="button" class="link" onclick={() => (app.sheet = { kind: "budget" })}>
-      Limity
-    </button>
-  </div>
-  <ul class="card list">
+<section aria-label="Kategorie">
+  <ul class="cats">
     {#each summary.categories as line (line.category)}
       {@const lineOver = line.limit > 0 && line.spent > line.limit}
-      <li class="cat">
-        <div class="cat-top">
-          <span class="cat-name">{line.category}</span>
-          <span class="cat-sum" class:over={lineOver}>
-            {formatAmount(line.spent)}{#if line.limit > 0}<span class="cat-limit">
-                &nbsp;/ {formatAmount(line.limit)}
-              </span>{/if}
-          </span>
+      <li>
+        <div class="row">
+          {line.category}
+          <b class:over={lineOver}>{categoryText(line)}</b>
         </div>
-        <div
-          class="bar thin"
-          class:over={lineOver}
-          class:free={line.limit === 0}
-          aria-hidden="true"
-        >
-          <i style:width={width(line.spent, line.limit)}></i>
+        <div class="meter" class:over={lineOver} class:free={line.limit === 0} aria-hidden="true">
+          <span style:width={width(line.spent, line.limit)}></span>
         </div>
       </li>
     {/each}
@@ -77,86 +57,68 @@
 </section>
 
 <style>
-  .card {
+  .big {
     margin: 0;
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow);
+    font: 650 52px/1 var(--title);
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
   }
 
-  .total {
-    padding: 16px 16px 14px;
+  .big small {
+    color: var(--ink-2);
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: 0;
   }
 
-  .left {
-    margin: 0;
-    font: 650 26px/1.15 var(--num);
-    letter-spacing: -0.01em;
-  }
-
-  .left.over,
-  .cat-sum.over {
+  .big.over {
     color: var(--danger);
   }
 
-  .of {
-    margin: 4px 0 0;
+  .under {
+    margin: 10px 0 18px;
     color: var(--ink-2);
-    font-size: 14px;
+    font-size: 15px;
   }
 
-  .bar {
-    height: 8px;
-    margin-top: 12px;
+  .meter {
+    height: 4px;
     overflow: hidden;
-    border-radius: 4px;
-    background: var(--surface-2);
-  }
-
-  .bar i {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--accent);
-  }
-
-  .bar.over i {
-    background: var(--danger);
-  }
-
-  .bar.free i {
+    border-radius: 2px;
     background: var(--line-2);
   }
 
-  .bar.thin {
-    height: 5px;
-    margin-top: 8px;
+  .meter span {
+    display: block;
+    height: 100%;
+    background: var(--ink);
+  }
+
+  .meter.over span {
+    background: var(--danger);
   }
 
   .payers {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 16px;
-    margin: 14px 0 0;
-    padding: 12px 0 0;
-    border-top: 1px solid var(--line);
-    list-style: none;
+    gap: 2px 18px;
+    margin: 12px 0 0;
+    padding: 0;
+    color: var(--ink-3);
     font-size: 14px;
+    list-style: none;
   }
 
   .payers li {
     display: flex;
-    align-items: center;
-    gap: 7px;
-  }
-
-  .payers b {
-    font: 650 14px var(--num);
+    align-items: baseline;
+    gap: 6px;
   }
 
   .dot {
-    width: 10px;
-    height: 10px;
+    align-self: center;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     background: var(--other);
   }
@@ -165,66 +127,54 @@
     background: var(--mine);
   }
 
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
   .cats {
-    margin-top: 22px;
-  }
-
-  .head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: 0 2px 8px;
-  }
-
-  h2 {
-    margin: 0;
-    color: var(--ink-2);
-    font: 650 14px var(--ui);
-  }
-
-  .link {
-    min-height: 36px;
-    padding: 0 4px;
-    border: 0;
-    background: none;
-    color: var(--accent);
-    font: 600 14px var(--ui);
-  }
-
-  .list {
+    margin: 26px 0 0;
     padding: 0;
-    overflow: hidden;
     list-style: none;
   }
 
-  .cat {
-    padding: 12px 14px;
-    border-top: 1px solid var(--line);
+  .cats li {
+    padding: 9px 0 10px;
   }
 
-  .cat:first-child {
-    border-top: 0;
-  }
-
-  .cat-top {
+  .row {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 12px;
+    font-size: 16px;
   }
 
-  .cat-name {
-    font-weight: 560;
-    font-size: 15px;
-  }
-
-  .cat-sum {
-    font: 600 14px var(--num);
+  .row b {
+    color: var(--ink-3);
+    font-weight: 400;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
-  .cat-limit {
-    color: var(--ink-3);
-    font-weight: 500;
+  .row b.over {
+    color: var(--danger);
+  }
+
+  .cats .meter {
+    height: 2px;
+    margin-top: 8px;
+  }
+
+  .cats .meter span {
+    background: var(--ink-3);
+  }
+
+  .cats .meter.over span {
+    background: var(--danger);
+  }
+
+  .cats .meter.free span {
+    background: var(--line);
   }
 </style>

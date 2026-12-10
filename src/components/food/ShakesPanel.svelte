@@ -76,6 +76,6 @@
 
 <style>
   .group {
-    margin: 10px 4px 0;
+    margin: 10px 0 0;
   }
 </style>
