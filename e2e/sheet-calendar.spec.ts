@@ -9,7 +9,7 @@ import {
   KEY_P1,
   PARTNER_EMAIL,
 } from "./fake-script.ts";
-import { proof } from "./helpers.ts";
+import { openAddForm, openSection, proof } from "./helpers.ts";
 
 const day = today();
 const tomorrow = addDays(day, 1);
@@ -42,9 +42,14 @@ test("AC3 AC4 AC8 z arkuszem: zadanie z godziną ma wydarzenie w „Dom”, któ
   await expect(byHand).toHaveText([/Fryzjer.*Salon, Ania/]);
   await proof(page, "AC8-wpisane-recznie-przez-Anie");
 
-  await page.getByRole("button", { name: "Dodaj", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Sekcje aplikacji" })
+    .getByRole("button", { name: "Dodaj", exact: true })
+    .click();
   const sheet = page.getByRole("dialog", { name: "Dodaj", exact: true });
-  await sheet.getByRole("button", { name: "Zadanie", exact: true }).click();
+  await sheet.getByRole("textbox", { name: "Co dodać?" }).fill("Odebrać garnitur");
+  await sheet.getByRole("group", { name: "Typ" }).getByRole("button", { name: "Zadanie" }).click();
+  await sheet.getByRole("button", { name: "Szczegóły" }).click();
   await sheet.getByLabel("Co trzeba zrobić?").fill("Odebrać garnitur");
   await sheet.getByRole("group", { name: "Kiedy" }).getByRole("button", { name: "Jutro" }).click();
   await sheet.getByLabel("Godzina").selectOption("09:00");
@@ -60,10 +65,7 @@ test("AC3 AC4 AC8 z arkuszem: zadanie z godziną ma wydarzenie w „Dom”, któ
     .toEqual([["Odebrać garnitur", tomorrow, "09:00", "10:00", "7"]]);
   expect(fake.rows(TAB.tasks)[0][9]).not.toBe("");
 
-  await page
-    .getByRole("navigation", { name: "Sekcje aplikacji" })
-    .getByRole("link", { name: "Zadania" })
-    .click();
+  await openSection(page, "Zadania");
   await page.getByRole("button", { name: "Odebrać garnitur", exact: true }).click();
   const edit = page.getByRole("dialog", { name: "Zadanie" });
   await edit.getByLabel("Co trzeba zrobić?").fill("Odebrać garnitur z pralni");
@@ -89,8 +91,7 @@ test("AC9 z arkuszem: wydarzenie z telefonu trafia do „Dom” z osobą i kolor
 }) => {
   const fake = new FakeScript([]);
   await connect(page, fake, "kalendarz");
-  await page.getByRole("button", { name: "Dodaj", exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: "Dodaj", exact: true });
+  const sheet = await openAddForm(page);
   await sheet.getByLabel("Nazwa wydarzenia").fill("Kino");
   await sheet
     .getByRole("group", { name: "Dla kogo" })
@@ -137,8 +138,7 @@ test("AC6 AC7 z arkuszem: obowiązek dodany i zrobiony, termin i kolej w arkuszu
 }) => {
   const fake = new FakeScript([]);
   await connect(page, fake, "obowiazki");
-  await page.getByRole("button", { name: "Dodaj", exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: "Dodaj", exact: true });
+  const sheet = await openAddForm(page);
   await sheet.getByLabel("Nazwa").fill("Umyć okna");
   await sheet.getByRole("button", { name: "Co 2 tygodnie" }).click();
   await sheet.getByRole("button", { name: "Dodaj obowiązek" }).click();

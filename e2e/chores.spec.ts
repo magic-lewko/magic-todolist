@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { proof } from "./helpers.ts";
+import { openAddForm, proof } from "./helpers.ts";
 
 const choreList = (page: Page) => page.getByRole("list", { name: "Obowiązki", exact: true });
 const choreRow = (page: Page, name: string) =>
@@ -56,12 +56,7 @@ test("AC6 obowiązki: od najpilniejszego, Zrobione przekazuje kolej i liczy term
 
 test("AC7 obowiązek: dodanie z plusa, poprawienie i usunięcie z pytaniem", async ({ page }) => {
   await page.goto("./#/obowiazki");
-  await page.getByRole("button", { name: "Dodaj" }).click();
-  const sheet = page.getByRole("dialog", { name: "Dodaj" });
-  await expect(sheet.getByRole("button", { name: "Obowiązek", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  const sheet = await openAddForm(page);
   const add = sheet.getByRole("button", { name: "Dodaj obowiązek" });
   await expect(add).toBeDisabled();
   await sheet.getByLabel("Nazwa").fill("Umyć okna");

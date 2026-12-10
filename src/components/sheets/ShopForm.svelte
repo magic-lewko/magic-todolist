@@ -5,14 +5,21 @@
   import { perform, rowId, stamp } from "../../lib/session.ts";
   import { capitalise, guessSection, newShopItem, sectionOptions } from "../../lib/shop.ts";
   import { hashFor } from "../../lib/tabs.ts";
+  import type { ShopStart } from "../../lib/guess-forms.ts";
   import type { ShopItem, Snapshot } from "../../lib/types.ts";
 
-  let { snapshot, item, onDone }: { snapshot: Snapshot; item?: ShopItem; onDone: () => void } =
-    $props();
+  let {
+    snapshot,
+    item,
+    initial,
+    onDone,
+  }: { snapshot: Snapshot; item?: ShopItem; initial?: ShopStart; onDone: () => void } = $props();
 
-  let name = $state(untrack(() => item?.name ?? ""));
+  let name = $state(untrack(() => item?.name ?? initial?.name ?? ""));
   let quantity = $state(untrack(() => item?.quantity ?? ""));
-  let chosen = $state<string | null>(untrack(() => item?.section || null));
+  let chosen = $state<string | null>(
+    untrack(() => (item ? item.section || null : initial?.section) ?? null),
+  );
 
   const sections = $derived(snapshot.household.sections);
   const section = $derived(chosen ?? guessSection(name, sections));

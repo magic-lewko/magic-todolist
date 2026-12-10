@@ -3,6 +3,8 @@
   import { app } from "../lib/app.svelte.ts";
   import { otherPerson } from "../lib/people.ts";
   import { connectWith, leaveSheet, perform, stamp } from "../lib/session.ts";
+  import { THEME_CHOICES } from "../lib/theme.ts";
+  import { theme } from "../lib/theme.svelte.ts";
   import type { Mode } from "../lib/types.ts";
   import { sheetDrag } from "./sheet-drag.ts";
 
@@ -101,19 +103,36 @@
       </p>
     </div>
   {/if}
+  <div class="field look">
+    <span class="lbl" id="settings-look">Wygląd</span>
+    <div class="seg" role="group" aria-labelledby="settings-look">
+      {#each THEME_CHOICES as option (option.choice)}
+        <button
+          type="button"
+          aria-pressed={theme.choice === option.choice}
+          onclick={() => theme.choose(option.choice)}
+        >
+          {option.label}
+        </button>
+      {/each}
+    </div>
+    <p class="hint">Auto: jak w telefonie. Wybór zostaje na tym telefonie.</p>
+  </div>
   <button class="btn-quiet" type="button" onclick={() => (app.settingsOpen = false)}>
     Zamknij
   </button>
 </dialog>
 
 <style>
-  .mode {
+  .mode,
+  .look {
     margin-top: 20px;
     padding-top: 16px;
     border-top: 1px solid var(--line-2);
   }
 
-  .mode .seg {
+  .mode .seg,
+  .look .seg {
     margin-bottom: 0;
   }
 

@@ -119,9 +119,9 @@
     align-items: center;
     gap: 4px;
     min-width: 0;
-    padding: 8px 0 7px;
-    border: 0;
-    border-radius: calc(var(--radius) - 4px);
+    padding: 6.5px 0 5.5px;
+    border: 1.5px solid transparent;
+    border-radius: 14px;
     background: transparent;
     color: var(--ink);
   }
@@ -146,10 +146,11 @@
   }
 
   .today[aria-pressed="false"] {
-    box-shadow: inset 0 0 0 1.5px var(--mark);
+    border-color: var(--mark);
   }
 
   .day[aria-pressed="true"] {
+    border-color: var(--accent);
     background: var(--accent);
     color: var(--on-accent);
   }
@@ -188,6 +189,6 @@
   }
 
   .day[aria-pressed="true"] .dots i {
-    box-shadow: 0 0 0 1px var(--on-accent);
+    outline: 1px solid var(--on-accent);
   }
 </style>

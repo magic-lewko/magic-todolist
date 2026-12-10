@@ -10,7 +10,7 @@ import {
   linkFor,
   taskRow,
 } from "./fake-script.ts";
-import { proof } from "./helpers.ts";
+import { openSection, openSettings, proof } from "./helpers.ts";
 
 const DEMO_NOTE = "Tryb demo: przykładowe dane, nic nie trafia do Google.";
 const BAD_LINK = "Ten link nie działa. Weź nowy z arkusza: menu Dom, Linki do telefonów.";
@@ -31,9 +31,11 @@ test("AC1 połączenie: link wklejony w Ustawieniach łączy z arkuszem, klucz n
   await expect(dialog.getByText("Połączono z arkuszem jako Mateusz.")).toBeVisible();
   await dialog.getByRole("button", { name: "Zamknij" }).click();
   await expect(page.getByText(DEMO_NOTE)).toBeHidden();
-  await page.getByRole("link", { name: "Zadania" }).click();
+  await openSection(page, "Zadania");
   await expect(page.locator(".screen-sub")).toHaveText("2 do zrobienia");
-  await expect(page.getByRole("button", { name: "Ustawienia" })).toHaveText("M");
+  await openSettings(page);
+  await expect(dialog.getByText("Połączono z arkuszem jako Mateusz.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Zamknij" }).click();
   expect(page.url()).not.toContain(KEY_P1);
   await proof(page, "AC1-polaczenie");
 });
@@ -48,7 +50,8 @@ test("AC1 link otwarty w przeglądarce łączy tak samo i znika z adresu", async
   await expect(page.getByText("Połączono z arkuszem jako Ania.")).toBeVisible();
   await expect(page).toHaveURL(/#\/dzis$/);
   await page.getByRole("button", { name: "Zamknij" }).click();
-  await expect(page.getByRole("button", { name: "Ustawienia" })).toHaveText("A");
+  await openSettings(page);
+  await expect(page.getByText("Połączono z arkuszem jako Ania.")).toBeVisible();
   await proof(page, "AC1-link-w-przegladarce");
 });
 
@@ -63,7 +66,7 @@ test("AC2 zły link: komunikat, a dane w telefonie zostają", async ({ page, con
 
   await connectInSettings(page, KEY_P1);
   await page.getByRole("button", { name: "Zamknij" }).click();
-  await page.getByRole("link", { name: "Zadania" }).click();
+  await openSection(page, "Zadania");
   await expect(page.getByText("Naprawić kran")).toBeVisible();
   fake.services.keys = () => ({ p1: BAD_KEY, p2: KEY_P2 });
   await comeBackToApp(page);
@@ -129,7 +132,7 @@ test("AC1 rozłączenie: pyta o niewysłane zmiany i wraca do demo", async ({ pa
   await connectInSettings(page, KEY_P1);
   const dialog = page.getByRole("dialog", { name: "Ustawienia" });
   await dialog.getByRole("button", { name: "Zamknij" }).click();
-  await page.getByRole("link", { name: "Zadania" }).click();
+  await openSection(page, "Zadania");
   fake.mode = "down";
   await page.getByRole("checkbox", { name: "Naprawić kran" }).click();
   await expect(page.getByRole("status")).toContainText("1 zmiana czeka");
@@ -139,10 +142,10 @@ test("AC1 rozłączenie: pyta o niewysłane zmiany i wraca do demo", async ({ pa
     questions.push(question.message());
     void question.dismiss();
   });
-  await page.getByRole("button", { name: "Ustawienia" }).click();
+  await openSettings(page);
   await dialog.getByRole("button", { name: "Rozłącz i wróć do demo" }).click();
   await expect.poll(() => questions).toEqual([expect.stringContaining("(1)")]);
-  await expect(page.getByRole("button", { name: "Ustawienia" })).toHaveText("M");
+  await expect(dialog.getByText("Połączono z arkuszem jako Mateusz.")).toBeVisible();
 
   page.once("dialog", (question) => void question.accept());
   await dialog.getByRole("button", { name: "Rozłącz i wróć do demo" }).click();

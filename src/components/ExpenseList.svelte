@@ -5,7 +5,8 @@
   import { isSolo } from "../lib/people.ts";
   import type { Expense, Snapshot } from "../lib/types.ts";
 
-  let { expenses, snapshot }: { expenses: Expense[]; snapshot: Snapshot } = $props();
+  let { id, expenses, snapshot }: { id?: string; expenses: Expense[]; snapshot: Snapshot } =
+    $props();
 
   const days = $derived(expenseDays(expenses));
   const solo = $derived(isSolo(snapshot.household));
@@ -22,99 +23,72 @@
   }
 </script>
 
-<section class="spent" aria-labelledby="spent-title">
-  <h2 id="spent-title">Wydatki</h2>
-  {#if days.length === 0}
-    <p class="empty">Brak wydatków w tym miesiącu. Dodaj pierwszy przyciskiem plus.</p>
-  {:else}
-    {#each days as group (group.date)}
-      <div class="day">
-        <h3>{label(group.date)}</h3>
-        <span>{formatAmount(group.total)}</span>
-      </div>
-      <ul class="list">
-        {#each group.items as item (item.id)}
-          {@const who = payer(item)}
-          <li>
-            <button
-              type="button"
-              class="row"
-              onclick={() => (app.sheet = { kind: "expense", id: item.id })}
-            >
-              <span class="t">
-                <span class="name">{item.note || item.category}</span>
-                <span class="meta">
-                  {#if item.note}<span>{item.category}</span>{/if}
-                  {#if who}
-                    <span class="who">
-                      <i class:mine={who.mine} aria-hidden="true"></i>{who.name}
-                    </span>
-                  {/if}
-                </span>
-              </span>
-              <span class="amount">{formatAmount(item.amount)}</span>
-            </button>
-          </li>
-        {/each}
-      </ul>
-    {/each}
-  {/if}
+<section {id} class="spent" aria-label="Wydatki">
+  {#each days as group (group.date)}
+    <div class="day">
+      <h3>{label(group.date)}</h3>
+      <span class="num">{formatAmount(group.total)}</span>
+    </div>
+    <ul class="list">
+      {#each group.items as item (item.id)}
+        {@const who = payer(item)}
+        <li>
+          <button
+            type="button"
+            class="row"
+            onclick={() => (app.sheet = { kind: "expense", id: item.id })}
+          >
+            <span class="t">
+              <span class="name">{item.note || item.category}</span>
+              <small>
+                {#if item.note}<span>{item.category}</span>{/if}
+                {#if who}
+                  <span class="who">
+                    <i class:mine={who.mine} aria-hidden="true"></i>{who.name}
+                  </span>
+                {/if}
+              </small>
+            </span>
+            <span class="amount num">{formatAmount(item.amount)}</span>
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {/each}
 </section>
 
 <style>
   .spent {
-    margin-top: 22px;
-  }
-
-  h2 {
-    margin: 0 2px 8px;
-    color: var(--ink-2);
-    font: 650 14px var(--ui);
+    margin-top: 10px;
   }
 
   .day {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    margin: 14px 4px 6px;
+    gap: 12px;
+    margin: 22px 0 0;
     color: var(--ink-3);
     font-size: 13px;
   }
 
-  .day:first-of-type {
-    margin-top: 0;
-  }
-
   h3 {
     margin: 0;
-    font: 600 13px var(--ui);
-  }
-
-  .day span {
-    font-family: var(--num);
+    font: 600 13px/1.5 var(--ui);
   }
 
   .list {
     margin: 0;
     padding: 0;
-    overflow: hidden;
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow);
     list-style: none;
-  }
-
-  li + li {
-    border-top: 1px solid var(--line);
   }
 
   .row {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: 12px;
     width: 100%;
-    min-height: 56px;
-    padding: 10px 14px;
+    padding: 8px 0;
     border: 0;
     background: none;
     color: var(--ink);
@@ -128,29 +102,28 @@
 
   .name {
     display: block;
-    font-weight: 560;
-    font-size: 15px;
-    line-height: 1.3;
+    font-size: 16px;
+    line-height: 1.35;
     overflow-wrap: anywhere;
   }
 
-  .meta {
+  small {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 8px;
+    gap: 0 10px;
     margin-top: 2px;
     color: var(--ink-3);
     font-size: 13px;
   }
 
-  .meta:empty {
+  small:empty {
     display: none;
   }
 
   .who {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
   }
 
   .who i {
@@ -164,18 +137,12 @@
     background: var(--mine);
   }
 
-  .amount {
-    flex: none;
-    font: 650 15px var(--num);
+  .num {
+    font-variant-numeric: tabular-nums;
   }
 
-  .empty {
-    margin: 0;
-    padding: 16px;
-    border: 1px dashed var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: var(--ink-3);
-    font-size: 14px;
+  .amount {
+    flex: none;
+    font-size: 15px;
   }
 </style>

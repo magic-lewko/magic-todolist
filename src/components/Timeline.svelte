@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { allDayChips, hasEnded, nowPercent, TICKS, timelineLanes } from "../lib/timeline.ts";
+  import { allDayChips, nowPercent, TICKS, timelineLanes } from "../lib/timeline.ts";
+  import { blockOver, showsNow } from "../lib/timeline-day.ts";
   import type { IsoDate, Snapshot } from "../lib/types.ts";
 
   let { snapshot, day, now }: { snapshot: Snapshot; day: IsoDate; now: Date } = $props();
@@ -7,6 +8,7 @@
   const lanes = $derived(timelineLanes(snapshot, day));
   const chips = $derived(allDayChips(snapshot, day));
   const at = $derived(nowPercent(now));
+  const onToday = $derived(showsNow(day, now));
   const label = $derived(
     lanes.length === 1 ? "Twój plan dnia, od 6 do 24" : "Plan dnia obojga, od 6 do 24",
   );
@@ -35,7 +37,7 @@
         {#each lane.blocks as block (block.id)}
           <div
             class="blk {block.who}"
-            class:ended={hasEnded(block, now)}
+            class:ended={blockOver(block, day, now)}
             style:left="{block.left}%"
             style:width="{block.width}%"
             title={block.label}
@@ -50,28 +52,28 @@
         <span style:left="{tick.left}%">{tick.hour}</span>
       {/each}
     </div>
-    <div class="nowline" style:left="{at}%"></div>
+    {#if onToday}<div class="nowline" style:left="{at}%"></div>{/if}
   </div>
 </div>
 
 <style>
   .allday {
     display: flex;
-    align-items: center;
-    gap: 8px;
+    align-items: baseline;
+    gap: 12px;
     margin-top: 10px;
   }
 
   .allday-lbl {
     flex: none;
     color: var(--ink-3);
-    font-size: 12.5px;
+    font: 600 13px var(--ui);
   }
 
   .allday ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 2px 14px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -81,11 +83,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 3px 10px;
-    border-radius: 99px;
-    background: var(--surface);
-    box-shadow: var(--shadow);
-    font: 600 12.5px var(--ui);
+    font-size: 13px;
   }
 
   .chip i {
@@ -99,11 +97,7 @@
     display: grid;
     grid-template-columns: 22px 1fr;
     column-gap: 8px;
-    margin-top: 10px;
-    padding: 12px 14px 8px;
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow);
+    margin-top: 12px;
   }
 
   .dots {
@@ -114,9 +108,9 @@
   }
 
   .dot {
-    width: 10px;
-    height: 10px;
-    margin-left: 6px;
+    width: 8px;
+    height: 8px;
+    margin-left: 7px;
     border-radius: 50%;
     background: var(--both);
   }
@@ -131,8 +125,8 @@
   .lane {
     position: relative;
     overflow: hidden;
-    border-radius: 8px;
-    background: var(--surface-2);
+    border-radius: 6px;
+    background: var(--line-2);
   }
 
   .blk {
@@ -141,7 +135,7 @@
     bottom: 0;
     overflow: hidden;
     padding: 0 7px;
-    border-radius: 7px;
+    border-radius: 6px;
     background: var(--both);
     color: var(--both-on);
     font: 600 11.5px/24px var(--ui);

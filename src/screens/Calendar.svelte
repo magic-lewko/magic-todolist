@@ -1,6 +1,7 @@
 <script lang="ts">
   import EventRow from "../components/EventRow.svelte";
   import ScreenHeader from "../components/ScreenHeader.svelte";
+  import Timeline from "../components/Timeline.svelte";
   import WeekStrip from "../components/WeekStrip.svelte";
   import {
     calendarWindow,
@@ -18,9 +19,21 @@
 
   let { snapshot }: { snapshot: Snapshot } = $props();
 
-  const now = today();
-  const range = calendarWindow(now);
-  const selected = $derived(clampToWindow(calendarView.day ?? now, range));
+  const MINUTE = 60_000;
+  const current = today();
+  const range = calendarWindow(current);
+  let now = $state(new Date());
+
+  $effect(() => {
+    let timer = setTimeout(tick, MINUTE - (Date.now() % MINUTE));
+    function tick(): void {
+      now = new Date();
+      timer = setTimeout(tick, MINUTE - (now.getTime() % MINUTE));
+    }
+    return () => clearTimeout(timer);
+  });
+
+  const selected = $derived(clampToWindow(calendarView.day ?? current, range));
   const shown = $derived(visibleEvents(snapshot, calendarView.shown));
   const entries = $derived(dayEntries(shown, selected, snapshot.me));
   const chipList = $derived(chips(snapshot.household, snapshot.me));
@@ -35,7 +48,7 @@
 <ScreenHeader sub={monthTitle(selected)} title="Kalendarz" {snapshot} />
 <WeekStrip
   {selected}
-  today={now}
+  today={current}
   {range}
   events={shown}
   me={snapshot.me}
@@ -54,6 +67,7 @@
   {/each}
 </div>
 <h2 class="sec-h">{longDate(selected)}</h2>
+<Timeline {snapshot} day={selected} {now} />
 {#if !snapshot.calendarReady}
   <p class="empty warn" role="status">
     Kalendarz niedostępny. Wydarzenia pokażą się, gdy skrypt znów połączy się z kalendarzem „Dom”.
@@ -129,34 +143,25 @@
   }
 
   .sec-h {
-    margin: 24px 2px 9px;
-    font: 650 17px/1.2 var(--title);
+    margin: 22px 0 0;
+    color: var(--ink-3);
+    font: 600 13px/1.5 var(--ui);
   }
 
   .list {
-    margin: 0;
+    margin: 14px 0 0;
     padding: 0;
-    overflow: hidden;
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow);
     list-style: none;
   }
 
   .empty {
-    margin: 0;
-    padding: 16px;
-    border: 1px dashed var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
+    margin: 18px 0 0;
     color: var(--ink-3);
-    font-size: 14px;
+    font-size: 15px;
+    line-height: 1.5;
   }
 
   .warn {
-    margin-bottom: 10px;
-    border: 0;
-    background: var(--note-bg);
-    color: var(--note-ink);
+    color: var(--ink-2);
   }
 </style>

@@ -88,8 +88,8 @@ export function shopGroups(items: readonly ShopItem[], sections: readonly string
     .map(([section, list]) => ({ section, items: list }));
 }
 
-/** "1 rzecz do kupienia", "7 rzeczy do kupienia", "Wszystko kupione". */
+/** "1 rzecz", "7 rzeczy", "Wszystko kupione" (T11 mockup). */
 export function shopSubtitle(left: number): string {
   if (left === 0) return "Wszystko kupione";
-  return `${plural(left, "rzecz", "rzeczy", "rzeczy")} do kupienia`;
+  return plural(left, "rzecz", "rzeczy", "rzeczy");
 }

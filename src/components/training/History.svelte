@@ -71,8 +71,7 @@
 
 <style>
   .list-card > li {
-    padding: 0 16px;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--line-2);
   }
 
   .list-card > li:first-child {

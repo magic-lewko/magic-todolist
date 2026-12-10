@@ -1,67 +1,96 @@
 import { expect, test } from "@playwright/test";
-import { proof } from "./helpers.ts";
-import { monthTitle } from "../src/lib/calendar.ts";
-import { today } from "../src/lib/dates.ts";
+import { openSections, openSettings, proof } from "./helpers.ts";
 
-const TABS = [
-  { label: "Dziś", hash: "#/dzis", sub: "Dzień dobry" },
-  { label: "Zadania", hash: "#/zadania", title: "Zadania", sub: "9 do zrobienia" },
-  { label: "Zakupy", hash: "#/zakupy", title: "Zakupy", sub: "7 rzeczy do kupienia" },
-  { label: "Kalendarz", hash: "#/kalendarz", title: "Kalendarz", sub: monthTitle(today()) },
-  { label: "Więcej", hash: "#/wiecej", title: "Więcej" },
+const SECTIONS = [
+  { label: "Dziś", hash: "#/dzis" },
+  { label: "Zadania", hash: "#/zadania", count: "9 otwartych" },
+  { label: "Zakupy", hash: "#/zakupy", count: "7 rzeczy" },
+  { label: "Kalendarz", hash: "#/kalendarz", count: "5 dziś" },
+  { label: "Obowiązki", hash: "#/obowiazki", count: "2 czekają" },
+  { label: "Budżet", hash: "#/budzet", count: "zł" },
+  { label: "Trening", hash: "#/trening" },
+  { label: "Jedzonko", hash: "#/jedzonko" },
 ];
 
-test("AC1 zakładki: pasek Dziś, Zadania, Zakupy, Kalendarz, Więcej zmienia ekran i adres, odświeżenie zostawia zakładkę", async ({
+test("T11 AC4 sekcje: przycisk z nazwą ekranu otwiera listę wszystkich sekcji z licznikami, wybór zmienia ekran i adres", async ({
   page,
 }) => {
   await page.goto("./");
   await expect(page).toHaveURL(/#\/dzis$/);
-  const nav = page.getByRole("navigation", { name: "Sekcje aplikacji" });
-  await expect(nav.getByRole("link")).toHaveText(TABS.map((tab) => tab.label));
+  const bar = page.getByRole("navigation", { name: "Sekcje aplikacji" });
+  await expect(bar.getByRole("button")).toHaveText(["Dziś", ""]);
+  await expect(bar.getByRole("button", { name: "Dodaj" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Więcej" })).toHaveCount(0);
 
-  for (const tab of TABS.slice(1)) {
-    await nav.getByRole("link", { name: tab.label }).click();
-    await expect(page).toHaveURL(new RegExp(`${tab.hash}$`));
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(tab.title ?? "");
-    await expect(nav.getByRole("link", { name: tab.label })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+  await openSections(page);
+  const list = page.getByRole("navigation", { name: "Sekcje", exact: true });
+  const links = list.getByRole("link");
+  await expect(links).toHaveCount(SECTIONS.length);
+  for (const [index, section] of SECTIONS.entries()) {
+    await expect(links.nth(index)).toContainText(section.label);
+    if (section.count) await expect(links.nth(index)).toContainText(section.count);
   }
+  await expect(links.first()).toHaveAttribute("aria-current", "page");
+  await expect(list.getByRole("button", { name: "Ustawienia" })).toBeVisible();
+  await proof(page, "T11-AC4-sekcje");
 
-  await page
-    .getByRole("navigation", { name: "Więcej" })
-    .getByRole("link", { name: "Obowiązki" })
-    .click();
-  await expect(page).toHaveURL(/#\/obowiazki$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Obowiązki");
-  await expect(nav.getByRole("link", { name: "Więcej" })).toHaveAttribute("aria-current", "page");
-  await proof(page, "T7-AC4-obowiazki-pod-wiecej");
-
-  await nav.getByRole("link", { name: "Zakupy" }).click();
+  for (const section of SECTIONS.slice(1)) {
+    await list.getByRole("link", { name: new RegExp(`^${section.label}`) }).click();
+    await expect(page).toHaveURL(new RegExp(`${section.hash}$`));
+    await expect(page.getByRole("dialog", { name: "Sekcje" })).toBeHidden();
+    await expect(bar.getByRole("button").first()).toHaveText(section.label);
+    const plus = bar.getByRole("button", { name: "Dodaj" });
+    await expect(plus).toHaveCount(["Trening", "Jedzonko"].includes(section.label) ? 0 : 1);
+    await openSections(page);
+  }
+  await list.getByRole("link", { name: /^Zakupy/ }).click();
   await page.reload();
   await expect(page).toHaveURL(/#\/zakupy$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Zakupy");
-  await proof(page, "AC1-zakladki");
+  await proof(page, "T11-AC4-zakupy-po-odswiezeniu");
 });
 
-test("AC2 demo: nagłówki pokazują liczby z przykładowych danych, napis mówi o trybie demo", async ({
+test("T11 AC4 stary adres Więcej otwiera Dziś, Ustawienia są w liście sekcji", async ({ page }) => {
+  await page.goto("./#/wiecej");
+  const bar = page.getByRole("navigation", { name: "Sekcje aplikacji" });
+  await expect(bar.getByRole("button").first()).toHaveText("Dziś");
+  await openSettings(page);
+  await expect(page.getByRole("dialog", { name: "Ustawienia" })).toBeVisible();
+  await proof(page, "T11-AC4-ustawienia-z-sekcji");
+});
+
+test("T11 AC7 Wygląd w Ustawieniach: Ciemny zostaje po odświeżeniu, Auto wraca do telefonu", async ({
   page,
 }) => {
-  const morning = new Date();
-  morning.setHours(10, 0, 0, 0);
-  await page.clock.install({ time: morning });
+  const pageColor = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  await page.goto("./");
+  const light = await pageColor();
+  await openSettings(page);
+  const look = page.getByRole("group", { name: "Wygląd" });
+  await expect(look.getByRole("button", { name: "Auto" })).toHaveAttribute("aria-pressed", "true");
+
+  await look.getByRole("button", { name: "Ciemny" }).click();
+  const dark = await pageColor();
+  expect(dark).not.toBe(light);
+  await page.reload();
+  expect(await pageColor()).toBe(dark);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#172020");
+  await openSettings(page);
+  await expect(look.getByRole("button", { name: "Ciemny" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await proof(page, "T11-AC7-wyglad-w-ustawieniach");
+
+  await look.getByRole("button", { name: "Auto" }).click();
+  expect(await pageColor()).toBe(light);
+});
+
+test("AC2 demo: napis mówi o trybie demo", async ({ page }) => {
   await page.goto("./");
   await expect(
     page.getByText("Tryb demo: przykładowe dane, nic nie trafia do Google."),
   ).toBeVisible();
-  const nav = page.getByRole("navigation", { name: "Sekcje aplikacji" });
-  for (const tab of TABS) {
-    await nav.getByRole("link", { name: tab.label }).click();
-    if (tab.sub) await expect(page.locator(".screen-sub")).toHaveText(tab.sub);
-  }
-  await page.getByRole("link", { name: "Obowiązki" }).click();
-  await expect(page.locator(".screen-sub")).toHaveText("Twoja kolej: 3 w ciągu 2 dni");
-  await nav.getByRole("link", { name: "Zakupy" }).click();
   await proof(page, "AC2-demo");
 });

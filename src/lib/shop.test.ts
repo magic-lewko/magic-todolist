@@ -125,10 +125,10 @@ describe("shopGroups", () => {
 describe("shopSubtitle", () => {
   it.each([
     [0, "Wszystko kupione"],
-    [1, "1 rzecz do kupienia"],
-    [3, "3 rzeczy do kupienia"],
-    [7, "7 rzeczy do kupienia"],
-    [22, "22 rzeczy do kupienia"],
+    [1, "1 rzecz"],
+    [3, "3 rzeczy"],
+    [7, "7 rzeczy"],
+    [22, "22 rzeczy"],
   ])("%i -> %s", (left, text) => {
     expect(shopSubtitle(left)).toBe(text);
   });

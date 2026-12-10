@@ -15,15 +15,22 @@
     timeOptions,
     WHEN_OPTIONS,
     whoOptions,
+    type TaskDraft,
   } from "../../lib/tasks.ts";
   import type { Snapshot, Task } from "../../lib/types.ts";
 
-  let { snapshot, task, onDone }: { snapshot: Snapshot; task?: Task; onDone: () => void } =
-    $props();
+  let {
+    snapshot,
+    task,
+    initial,
+    onDone,
+  }: { snapshot: Snapshot; task?: Task; initial?: TaskDraft; onDone: () => void } = $props();
 
   const day = today();
   const id = $props.id();
-  let draft = $state(untrack(() => (task ? draftFromTask(task, day) : newDraft(snapshot.me))));
+  let draft = $state(
+    untrack(() => (task ? draftFromTask(task, day) : { ...(initial ?? newDraft(snapshot.me)) })),
+  );
   let busy = $state(false);
 
   const who = $derived(whoOptions(snapshot.household, snapshot.me));

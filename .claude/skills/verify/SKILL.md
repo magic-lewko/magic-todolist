@@ -19,9 +19,10 @@ This is the recipe to prove that a change works in the real app.
 ## Log in
 
 Without a link the app runs the demo household. A person connects by pasting their link from the
-"Dom" menu of the sheet in Settings (the circle with the initial). Never write a key or the web app
-id into the repo, a test or a proof page. Tests connect to the fake script from
-`e2e/fake-script.ts` with its test keys (`KEY_P1` is "Mateusz", `KEY_P2` is "Ania").
+"Dom" menu of the sheet in Ustawienia (the sections button at the bottom, then "Ustawienia").
+Never write a key or the web app id into the repo, a test or a proof page. Tests connect to the
+fake script from `e2e/fake-script.ts` with its test keys (`KEY_P1` is "Mateusz", `KEY_P2` is
+"Ania").
 
 ## Test data
 

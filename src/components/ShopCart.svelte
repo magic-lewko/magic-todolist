@@ -14,66 +14,60 @@
   const names = $derived(items.map((item) => item.name).join(", "));
 </script>
 
-<div class="sub-h">
+<div class="head">
   <h2>W koszyku</h2>
   <button type="button" class="act" onclick={onclear}>Wyczyść kupione</button>
 </div>
-<div class="card">
-  <div class="basket">
-    <p class="names">
-      {open ? plural(items.length, "produkt", "produkty", "produktów") : names}
-    </p>
-    <button type="button" class="pill" aria-expanded={open} onclick={() => (open = !open)}>
-      {open ? "Ukryj" : "Pokaż"}
-    </button>
-  </div>
-  {#if open}
-    <ul class="list" aria-label="W koszyku">
-      {#each items as item (item.id)}
-        {@render row(item)}
-      {/each}
-    </ul>
-  {/if}
+<div class="basket">
+  <p class="names">
+    {open ? plural(items.length, "produkt", "produkty", "produktów") : names}
+  </p>
+  <button type="button" class="act" aria-expanded={open} onclick={() => (open = !open)}>
+    {open ? "Ukryj" : "Pokaż"}
+  </button>
 </div>
+{#if open}
+  <ul class="list" aria-label="W koszyku">
+    {#each items as item (item.id)}
+      {@render row(item)}
+    {/each}
+  </ul>
+{/if}
 
 <style>
-  .sub-h {
+  .head,
+  .basket {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 10px;
-    margin: 18px 4px 7px;
-    color: var(--ink-2);
-    font: 650 13.5px/1.3 var(--ui);
+    gap: 12px;
   }
 
-  .sub-h h2 {
+  .head {
+    margin: 22px 0 0;
+  }
+
+  h2 {
     margin: 0;
-    font: inherit;
+    color: var(--ink-3);
+    font: 600 13px/1.5 var(--ui);
   }
 
   .act {
-    margin: -6px 0;
-    padding: 6px 0;
+    flex: none;
+    margin: -10px 0;
+    padding: 10px 0;
     border: 0;
     background: none;
     color: var(--ink-2);
     font: 600 13px var(--ui);
-  }
-
-  .card {
-    overflow: hidden;
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow);
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 3px;
   }
 
   .basket {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 50px;
-    padding: 8px 8px 8px 14px;
+    padding: 8px 0;
   }
 
   .names {
@@ -81,27 +75,16 @@
     min-width: 0;
     margin: 0;
     overflow: hidden;
-    color: var(--ink-2);
-    font-size: 13.5px;
+    color: var(--ink-3);
+    font-size: 15px;
+    line-height: 1.5;
     white-space: nowrap;
     text-overflow: ellipsis;
-  }
-
-  .pill {
-    flex: none;
-    min-height: 36px;
-    padding: 0 14px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: var(--surface-2);
-    color: var(--ink);
-    font: 600 13px var(--ui);
   }
 
   .list {
     margin: 0;
     padding: 0;
-    border-top: 1px solid var(--line);
     list-style: none;
   }
 </style>

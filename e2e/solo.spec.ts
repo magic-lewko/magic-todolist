@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openChores, proof } from "./helpers.ts";
+import { openSection, openSettings, proof } from "./helpers.ts";
 
 /** A time of today on this computer; the browser uses the same time zone. */
 function todayAt(hours: number, minutes: number): Date {
@@ -8,7 +8,7 @@ function todayAt(hours: number, minutes: number): Date {
 }
 
 async function switchMode(page: Page, name: "Tylko ja" | "We dwoje"): Promise<void> {
-  await page.getByRole("button", { name: "Ustawienia" }).click();
+  await openSettings(page);
   const settings = page.getByRole("dialog", { name: "Ustawienia" });
   const mode = settings.getByRole("group", { name: "Kto korzysta z aplikacji" });
   await mode.getByRole("button", { name }).click();
@@ -17,55 +17,54 @@ async function switchMode(page: Page, name: "Tylko ja" | "We dwoje"): Promise<vo
   await expect(settings).toBeHidden();
 }
 
-const partnerCard = (page: Page) => page.getByRole("group", { name: "Status: Kuba" });
+const mine = (page: Page) => page.getByRole("button", { name: /Zmień status$/ });
+const others = (page: Page) => page.locator(".say.other");
 const subtitle = (page: Page) => page.locator(".screen-sub");
-const tab = (page: Page, name: string) =>
-  page.getByRole("navigation", { name: "Sekcje aplikacji" }).getByRole("link", { name });
 
 test("AC11 Tylko ja na Dziś, w Obowiązkach i Zakupach: bez drugiej osoby, dane zostają", async ({
   page,
 }) => {
   await page.clock.install({ time: todayAt(14, 20) });
   await page.goto("./");
-  await expect(partnerCard(page)).toBeVisible();
+  await expect(others(page)).toHaveCount(2);
   await switchMode(page, "Tylko ja");
 
-  await expect(partnerCard(page)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Twój status: Praca. Zmień" })).toBeVisible();
-  const plan = page.getByRole("img", { name: "Twój plan dnia, od 6 do 24" });
-  await expect(plan.locator(".lane")).toHaveCount(1);
-  await expect(plan.locator('[title="Praca zdalna 09:00-15:00"]')).toHaveCount(0);
-  const dueToday = page.getByRole("list", { name: "Na dziś", exact: true });
-  await expect(dueToday.getByRole("listitem")).toHaveCount(3);
-  await expect(dueToday.getByRole("img")).toHaveCount(0);
-  await expect(page.getByRole("list", { name: "Obowiązki na dziś" })).not.toContainText("kolej");
+  await expect(others(page)).toHaveCount(0);
+  await expect(mine(page)).toHaveText("Praca do 16:30, o 18:00 siłownia.");
+  const dueToday = page.getByRole("list", { name: "Do zrobienia dziś" });
+  await expect(dueToday.getByRole("listitem")).toHaveCount(5);
+  await expect(dueToday.locator(".check.mine")).toHaveCount(5);
+  await dueToday.getByRole("button", { name: /^Umyć lodówkę/ }).click();
+  const chore = page.getByRole("dialog", { name: "Obowiązek" });
+  await expect(chore.getByLabel("Nazwa")).toHaveValue("Umyć lodówkę");
+  await expect(chore.getByRole("group", { name: "Czyja kolej" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(chore).toBeHidden();
   await proof(page, "AC11-dzis-tylko-ja");
 
-  await openChores(page);
+  await page.clock.fastForward("03:45:00");
+  await expect(mine(page)).toHaveText("Siłownia do 19:15, o 19:30 kolacja u rodziców.");
+  await expect(others(page)).toHaveCount(0);
+
+  await openSection(page, "Obowiązki");
   await expect(subtitle(page)).toHaveText("W ciągu 2 dni: 5");
   const chores = page.getByRole("list", { name: "Obowiązki", exact: true });
   await expect(chores.getByRole("listitem")).toHaveCount(6);
   await expect(chores).not.toContainText("kolej");
   await expect(page.getByText("Po kliknięciu „Zrobione” termin liczy się od nowa.")).toBeVisible();
-  await page.getByRole("button", { name: "Dodaj", exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: "Dodaj", exact: true });
-  await expect(sheet.getByLabel("Nazwa")).toBeVisible();
-  await expect(sheet.getByRole("group", { name: "Czyja kolej" })).toHaveCount(0);
-  await proof(page, "AC11-obowiazki-formularz-tylko-ja");
-  await page.keyboard.press("Escape");
-  await expect(sheet).toBeHidden();
   await proof(page, "AC11-obowiazki-tylko-ja");
 
-  await tab(page, "Zakupy").click();
-  await expect(subtitle(page)).toHaveText("7 rzeczy do kupienia");
+  await openSection(page, "Zakupy");
+  await expect(page).toHaveURL(/#\/zakupy$/);
   await expect(page.getByRole("main").getByRole("img", { name: /^Dodane przez/ })).toHaveCount(0);
   await proof(page, "AC11-zakupy-tylko-ja");
 
-  await tab(page, "Dziś").click();
+  await openSection(page, "Dziś");
   await switchMode(page, "We dwoje");
-  await expect(partnerCard(page)).toContainText("Praca zdalna");
-  await expect(
-    page.getByRole("img", { name: "Plan dnia obojga, od 6 do 24" }).locator(".lane"),
-  ).toHaveCount(2);
+  await expect(others(page)).toHaveText([
+    "Kuba: wolne do 19:30.",
+    "Wieczorem razem: kolacja u rodziców, 19:30.",
+  ]);
+  await expect(mine(page)).toHaveText("Siłownia do 19:15.");
   await proof(page, "AC11-dzis-we-dwoje");
 });

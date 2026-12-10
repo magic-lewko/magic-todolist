@@ -1,32 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { barTab, hasAddButton, hashFor, hashQuery, SCREENS, tabFromHash, TABS } from "./tabs.ts";
+import { hasAddButton, hashFor, hashQuery, SCREENS, screenLabel, tabFromHash } from "./tabs.ts";
 
 describe("tabs", () => {
   it("reads every screen back from its address", () => {
     for (const screen of SCREENS) expect(tabFromHash(hashFor(screen.id))).toBe(screen.id);
   });
 
-  it("falls back to Dziś for an empty or unknown address", () => {
+  it("falls back to Dziś for an empty, unknown or old Więcej address", () => {
     expect(tabFromHash("")).toBe("dzis");
     expect(tabFromHash("#/")).toBe("dzis");
     expect(tabFromHash("#/nie-ma")).toBe("dzis");
+    expect(tabFromHash("#/wiecej")).toBe("dzis");
   });
 
-  it("keeps five items on the bar, the last one Więcej", () => {
-    expect(TABS.map((tab) => tab.label)).toEqual([
+  it("lists all eight sections in the order of the mockup", () => {
+    expect(SCREENS.map((screen) => screen.label)).toEqual([
       "Dziś",
       "Zadania",
       "Zakupy",
       "Kalendarz",
-      "Więcej",
+      "Obowiązki",
+      "Budżet",
+      "Trening",
+      "Jedzonko",
     ]);
-  });
-
-  it("lights Więcej while Obowiązki is open, and the screen itself otherwise", () => {
-    expect(barTab("obowiazki")).toBe("wiecej");
-    expect(barTab("zakupy")).toBe("zakupy");
-    for (const tab of ["budzet", "trening", "jedzonko"] as const)
-      expect(barTab(tab)).toBe("wiecej");
+    expect(screenLabel("budzet")).toBe("Budżet");
   });
 
   it("reads the screen and the data of a shared link", () => {

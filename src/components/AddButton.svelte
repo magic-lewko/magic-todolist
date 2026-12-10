@@ -8,7 +8,6 @@
     zakupy: "shop",
     obowiazki: "chore",
     kalendarz: "event",
-    wiecej: "task",
     budzet: "expense",
     trening: "task",
     jedzonko: "task",
@@ -17,36 +16,32 @@
 
 <button
   type="button"
-  class="fab"
+  class="plus"
   aria-label="Dodaj"
   onclick={() => (app.sheet = { kind: "add", type: DEFAULT_TYPE[app.tab] })}
 >
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+  <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+    <path d="M11 4v14M4 11h14" />
+  </svg>
 </button>
 
 <style>
-  .fab {
-    position: fixed;
-    right: max(18px, calc(50% - 240px + 18px));
-    bottom: calc(var(--tabbar-height) + 16px + env(safe-area-inset-bottom));
-    z-index: 5;
+  .plus {
     display: grid;
-    width: 56px;
-    height: 56px;
+    width: 54px;
+    height: 54px;
     place-items: center;
     border: 0;
-    border-radius: 19px;
+    border-radius: 50%;
     background: var(--accent);
     color: var(--on-accent);
-    box-shadow: 0 8px 22px rgb(0 0 0 / 0.22);
   }
 
   svg {
-    width: 26px;
-    height: 26px;
+    display: block;
     fill: none;
     stroke: currentColor;
-    stroke-width: 2.2;
+    stroke-width: 2;
     stroke-linecap: round;
   }
 </style>
