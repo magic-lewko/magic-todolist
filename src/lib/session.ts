@@ -1,6 +1,6 @@
 import { app } from "./app.svelte.ts";
 import type { KeyValueStore } from "./backend.ts";
-import { toggleTask, type Stamp } from "./actions.ts";
+import type { Stamp } from "./actions.ts";
 import { connect, disconnect } from "./connect.ts";
 import { isConnectLink, type Connection, type LinkParts } from "./connection.ts";
 import { DemoBackend } from "./demo-backend.ts";
@@ -10,7 +10,6 @@ import { CONNECTION_KEY, SheetSync, type SyncLocks, type SyncState } from "./she
 import { startSyncLoop, type SyncLoop } from "./sync-loop.ts";
 import { hashFor } from "./tabs.ts";
 import { scriptCaller } from "./transport.ts";
-import type { Task } from "./types.ts";
 
 /** Which household the app shows (the demo or the sheet) and the actions of the screens. */
 
@@ -93,10 +92,6 @@ export async function perform(...changes: (Change | null)[]): Promise<void> {
     else if (demo) app.snapshot = await demo.apply(change);
   }
   if (real.length > 0) loop?.now();
-}
-
-export function toggle(task: Task): Promise<void> {
-  return perform(toggleTask(task, newId("z"), new Date()));
 }
 
 /** Runs after any send in progress, with the old sync stopped, so it cannot write back old data. */

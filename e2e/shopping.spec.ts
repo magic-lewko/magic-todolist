@@ -5,19 +5,18 @@ import { openAddForm, proof } from "./helpers.ts";
 
 const DEMO_ORDER = ["Warzywa i owoce", "Pieczywo", "Nabiał", "Spiżarnia", "Chemia"];
 
-const subtitle = (page: Page) => page.locator(".screen-sub");
+const subtitle = (page: Page) => page.locator(".screen-header .kicker");
 const headings = (page: Page) => page.locator("main h2");
 const group = (page: Page, name: string) => page.getByRole("list", { name, exact: true });
 const item = (page: Page, name: string) => page.getByRole("checkbox", { name, exact: true });
-/** Bought items start folded into one line; "Pokaż" opens the list (T7). */
+const cartToggle = (page: Page) => page.getByRole("button", { name: /^W koszyku/ });
+const undoBar = (page: Page) => page.locator(".undo");
+
+/** Bought items start folded into one line; tapping "W koszyku (n)" opens the list (T7). */
 async function openCart(page: Page): Promise<void> {
-  const toggle = page.getByRole("button", { name: "Pokaż", exact: true });
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await toggle.click();
-  await expect(page.getByRole("button", { name: "Ukryj", exact: true })).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
+  await expect(cartToggle(page)).toHaveAttribute("aria-expanded", "false");
+  await cartToggle(page).click();
+  await expect(cartToggle(page)).toHaveAttribute("aria-expanded", "true");
 }
 
 async function openShopping(page: Page): Promise<void> {
@@ -35,12 +34,14 @@ function showInMiddle(target: Locator): Promise<void> {
   return target.evaluate((element) => element.scrollIntoView({ block: "center" }));
 }
 
-/** Answers the next window.confirm and keeps its question. */
-function answerConfirm(page: Page, accept: boolean, questions: string[]): void {
-  page.once("dialog", (dialog) => {
+/** Keeps every window.confirm question: since T17 nothing asks. */
+function noQuestions(page: Page): string[] {
+  const questions: string[] = [];
+  page.on("dialog", (dialog) => {
     questions.push(dialog.message());
-    void (accept ? dialog.accept() : dialog.dismiss());
+    void dialog.dismiss();
   });
+  return questions;
 }
 
 test("AC5 zakupy: „ser” z szybkiego pola trafia do Nabiału, odhaczony idzie do koszyka, „Wyczyść kupione” go usuwa", async ({
@@ -48,7 +49,8 @@ test("AC5 zakupy: „ser” z szybkiego pola trafia do Nabiału, odhaczony idzie
 }) => {
   await openShopping(page);
   await expect(subtitle(page)).toHaveText("7 rzeczy");
-  await expect(headings(page)).toHaveText([...DEMO_ORDER, "W koszyku"]);
+  await expect(headings(page)).toHaveText(DEMO_ORDER);
+  await expect(cartToggle(page)).toHaveText("W koszyku (2)");
 
   await quickAdd(page, "ser");
   const field = page.getByRole("textbox", { name: "Nazwa produktu" });
@@ -63,7 +65,8 @@ test("AC5 zakupy: „ser” z szybkiego pola trafia do Nabiału, odhaczony idzie
   await item(page, "Ser").click();
   const cart = group(page, "W koszyku");
   await expect(cart).toHaveCount(0);
-  await expect(page.locator("main").getByText(/Ser/).last()).toBeVisible();
+  await expect(cartToggle(page)).toHaveText("W koszyku (3)");
+  await expect(undoBar(page)).toContainText("Kupione: Ser");
   await proof(page, "T7-AC5-koszyk-zwiniety");
   await openCart(page);
   await expect(cart.getByRole("checkbox", { name: "Ser", exact: true })).toHaveAttribute(
@@ -76,14 +79,15 @@ test("AC5 zakupy: „ser” z szybkiego pola trafia do Nabiału, odhaczony idzie
   await showInMiddle(cart);
   await proof(page, "AC5-w-koszyku");
 
-  const questions: string[] = [];
-  answerConfirm(page, false, questions);
-  await page.getByRole("button", { name: "Wyczyść kupione" }).click();
-  await expect(cart.getByRole("listitem")).toHaveCount(3);
-  answerConfirm(page, true, questions);
+  const questions = noQuestions(page);
   await page.getByRole("button", { name: "Wyczyść kupione" }).click();
   await expect(cart).toHaveCount(0);
-  expect(questions).toEqual(["Usunąć kupione z listy (3)?", "Usunąć kupione z listy (3)?"]);
+  await expect(undoBar(page)).toContainText("Usunięto kupione: 3");
+  await undoBar(page).getByRole("button", { name: "Cofnij" }).click();
+  await expect(cartToggle(page)).toHaveText("W koszyku (3)");
+  await page.getByRole("button", { name: "Wyczyść kupione" }).click();
+  await expect(cartToggle(page)).toHaveCount(0);
+  expect(questions).toEqual([]);
   await expect(item(page, "Ser")).toHaveCount(0);
   await expect(headings(page)).toHaveText(DEMO_ORDER);
   await page.reload();
@@ -126,13 +130,15 @@ test("AC5 zakupy: „+” daje formularz z ilością i działem, dział idzie za
     "Spiżarnia",
     "Mrożonki",
     "Chemia",
-    "W koszyku",
   ]);
   await showInMiddle(frozen);
   await proof(page, "AC5-dodane-z-formularza");
 });
 
-test("AC5 zakupy: stuknięcie w produkt pozwala go poprawić albo usunąć", async ({ page }) => {
+test("AC5 T17 zakupy: stuknięcie w produkt pozwala go poprawić (zapis przy zamknięciu) albo usunąć z Cofnij", async ({
+  page,
+}) => {
+  const questions = noQuestions(page);
   await openShopping(page);
   await group(page, "Pieczywo").getByRole("button", { name: "Chleb żytni" }).click();
   const sheet = page.getByRole("dialog", { name: "Produkt" });
@@ -142,7 +148,8 @@ test("AC5 zakupy: stuknięcie w produkt pozwala go poprawić albo usunąć", asy
   await name.fill("chleb razowy");
   await sheet.getByLabel("Ilość").fill("1 bochenek");
   await sheet.getByLabel("Dział").selectOption("Mrożonki");
-  await sheet.getByRole("button", { name: "Zapisz" }).click();
+  await expect(sheet.getByRole("button", { name: "Zapisz" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await expect(group(page, "Pieczywo")).toHaveCount(0);
   const frozen = group(page, "Mrożonki");
@@ -153,17 +160,16 @@ test("AC5 zakupy: stuknięcie w produkt pozwala go poprawić albo usunąć", asy
 
   await frozen.getByRole("button", { name: "Chleb razowy" }).click();
   await expect(name).toHaveValue("Chleb razowy");
-  const questions: string[] = [];
-  answerConfirm(page, false, questions);
-  await sheet.getByRole("button", { name: "Usuń" }).click();
-  await expect(sheet).toBeVisible();
-  answerConfirm(page, true, questions);
-  await sheet.getByRole("button", { name: "Usuń" }).click();
+  await sheet.getByRole("button", { name: "Usuń produkt" }).click();
   await expect(sheet).toBeHidden();
-  expect(questions).toEqual(["Usunąć „Chleb razowy” z listy?", "Usunąć „Chleb razowy” z listy?"]);
-  await expect(page.getByText("Chleb razowy")).toHaveCount(0);
+  await expect(page.getByRole("main").getByText("Chleb razowy")).toHaveCount(0);
   await expect(subtitle(page)).toHaveText("6 rzeczy");
-  await proof(page, "AC5-usuniecie");
+  await expect(undoBar(page)).toContainText("Usunięto: Chleb razowy");
+  await proof(page, "T17-AC3-usuniety-produkt-z-cofnij");
+  await undoBar(page).getByRole("button", { name: "Cofnij" }).click();
+  await expect(group(page, "Mrożonki")).toContainText("Chleb razowy");
+  await expect(subtitle(page)).toHaveText("7 rzeczy");
+  expect(questions).toEqual([]);
 });
 
 test("AC5 zakupy z arkuszem: działy w kolejności z Ustawień, „Wyczyść kupione” usuwa wiersze", async ({
@@ -184,7 +190,7 @@ test("AC5 zakupy z arkuszem: działy w kolejności z Ustawień, „Wyczyść kup
   await expect(settings.getByText("Połączono z arkuszem jako Mateusz.")).toBeVisible();
   await settings.getByRole("button", { name: "Zamknij" }).click();
 
-  await expect(headings(page)).toHaveText(["Chemia", "Nabiał", "Inne", "W koszyku"]);
+  await expect(headings(page)).toHaveText(["Chemia", "Nabiał", "Inne"]);
   await expect(group(page, "Inne")).toContainText("Pomidory");
   await quickAdd(page, "kawa");
   await expect(group(page, "Inne")).toContainText("Kawa");
@@ -194,7 +200,6 @@ test("AC5 zakupy z arkuszem: działy w kolejności z Ustawień, „Wyczyść kup
   await showInMiddle(group(page, "W koszyku"));
   await proof(page, "AC5-arkusz-dzialy");
 
-  answerConfirm(page, true, []);
   await page.getByRole("button", { name: "Wyczyść kupione" }).click();
   await expect(group(page, "W koszyku")).toHaveCount(0);
   await expect

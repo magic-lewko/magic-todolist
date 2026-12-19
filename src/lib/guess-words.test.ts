@@ -1,14 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  colonTime,
-  dateOf,
-  dayOf,
-  dotTime,
-  everyOf,
-  lastWeekday,
-  looseTime,
-  nextWeekday,
-} from "./guess-when.ts";
+import { colonTime, dateOf, dayOf, dotTime, looseTime, nextWeekday } from "./guess-when.ts";
 import { isNameForm, joinDigitGroups, readSignals, withoutQuantities } from "./guess-words.ts";
 import type { Person } from "./types.ts";
 
@@ -45,10 +36,7 @@ describe("days", () => {
     expect(dayOf("przedwczoraj", "2026-12-01")).toBe("2026-11-29");
   });
 
-  it("the last weekday is today or earlier, also across a month; the next one is ahead", () => {
-    expect(lastWeekday(0, "2026-12-01")).toBe("2026-11-30");
-    expect(lastWeekday(1, "2026-12-01")).toBe("2026-12-01");
-    expect(lastWeekday(2, "2026-12-01")).toBe("2026-11-25");
+  it("the next weekday is ahead, also across a month", () => {
     expect(nextWeekday(1, "2026-12-01")).toBe("2026-12-08");
     expect(nextWeekday(0, "2026-12-01")).toBe("2026-12-07");
   });
@@ -81,27 +69,6 @@ describe("times", () => {
   });
 });
 
-describe("everyOf", () => {
-  it.each([
-    [["codziennie"], 1, 1],
-    [["co", "tydzień"], 7, 2],
-    [["co", "tydzien"], 7, 2],
-    [["co", "miesiąc"], 30, 2],
-    [["co", "3", "dni"], 3, 3],
-    [["co", "dwa", "tygodnie"], 14, 3],
-    [["co", "2", "tygodnie"], 14, 3],
-  ])("%j is every %i days", (words, days, take) => {
-    expect(everyOf(words)).toEqual({ days, take });
-  });
-
-  it("needs a real repeat of 1 to 365 days", () => {
-    expect(everyOf(["co", "kupić"])).toBeNull();
-    expect(everyOf(["co", "400", "dni"])).toBeNull();
-    expect(everyOf(["co", "0", "dni"])).toBeNull();
-    expect(everyOf(["co"])).toBeNull();
-  });
-});
-
 describe("isNameForm", () => {
   it.each([
     ["kuba", "Kuba", true],
@@ -122,26 +89,19 @@ describe("readSignals", () => {
     expect(read("jutro o 18 dentysta")).toEqual({
       words: ["dentysta"],
       day: "2026-12-11",
-      weekday: null,
       time: "18:00",
-      amount: null,
-      everyDays: null,
       who: null,
     });
   });
 
-  it("reads '120 zł', '120zł', '45,90' and '45.90' as amounts in grosze", () => {
-    expect(read("120 zł paliwo").amount).toBe(12000);
-    expect(read("120zł").amount).toBe(12000);
-    expect(read("45,90 biedronka").amount).toBe(4590);
-    expect(read("45.90").amount).toBe(4590);
-    expect(read("2 mleka").amount).toBeNull();
+  it("keeps amounts and repeats in the title: no expenses or chores since T15", () => {
+    expect(read("45,90 biedronka").words).toEqual(["45,90", "biedronka"]);
+    expect(read("co tydzień odkurzanie").words).toEqual(["co", "tydzień", "odkurzanie"]);
   });
 
   it("joins thousands written with spaces, also non-breaking ones", () => {
-    expect(read("2 500 zł czynsz")).toMatchObject({ amount: 250000, words: ["czynsz"] });
-    expect(read("1 234,50 biedronka")).toMatchObject({ amount: 123450, words: ["biedronka"] });
-    expect(read(`2${String.fromCharCode(160)}500 zł`).amount).toBe(250000);
+    expect(read("2 500 zł czynsz").words).toEqual(["2500", "zł", "czynsz"]);
+    expect(read(`2${String.fromCharCode(160)}500 zł`).words).toEqual(["2500", "zł"]);
     expect(joinDigitGroups("12.12 500 zł")).toBe("12.12 500 zł");
     expect(joinDigitGroups("co 3 dni")).toBe("co 3 dni");
     expect(joinDigitGroups("10 000 000 zł")).toBe("10000000 zł");
@@ -149,7 +109,7 @@ describe("readSignals", () => {
 
   it("a number with a unit is an amount of a product, kept in the title as written", () => {
     for (const text of ["woda 1,5 l", "ser 0,5 kg", "mąka 1 kg", "jogurt 2 szt", "mleko 3,2%"]) {
-      expect(read(text)).toMatchObject({ amount: null, words: text.split(" ") });
+      expect(read(text)).toMatchObject({ words: text.split(" ") });
     }
     expect(read("ser 0,5kg").words).toEqual(["ser", "0,5kg"]);
     expect(read("jogurt 2 szt.").words).toEqual(["jogurt", "2", "szt."]);
@@ -162,9 +122,8 @@ describe("readSignals", () => {
     expect(withoutQuantities(["witamina", "g"])).toEqual(["witamina", "g"]);
   });
 
-  it("keeps the weekday of a weekday name", () => {
-    expect(read("piątek kino")).toMatchObject({ day: "2026-12-11", weekday: 4 });
-    expect(read("jutro kino")).toMatchObject({ day: "2026-12-11", weekday: null });
+  it("reads a weekday name as the next such day", () => {
+    expect(read("piątek kino")).toMatchObject({ day: "2026-12-11", words: ["kino"] });
   });
 
   it("keeps 'w', 'na', 'do' before a day and 'dla' before a name out of the title", () => {

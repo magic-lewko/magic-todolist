@@ -8,32 +8,25 @@ import type { Assignee, ClockTime, Household, IsoDate, PersonId } from "./types.
  * is for and when. The chips change the type and the person; the rest stays as guessed.
  */
 
-export type AddType = "task" | "shop" | "event" | "chore" | "expense";
+export type AddType = "task" | "shop" | "event";
 
 export const ADD_TYPES: readonly { type: AddType; label: string }[] = [
   { type: "task", label: "Zadanie" },
   { type: "shop", label: "Zakupy" },
   { type: "event", label: "Wydarzenie" },
-  { type: "expense", label: "Wydatek" },
-  { type: "chore", label: "Obowiązek" },
 ];
 
 export const ACTION: Record<AddType, string> = {
   task: "Dodaj zadanie",
   shop: "Dodaj do zakupów",
   event: "Dodaj wydarzenie",
-  expense: "Dodaj wydatek",
-  chore: "Dodaj obowiązek",
 };
 
 export interface GuessContext {
   today: IsoDate;
   household: Household;
   me: PersonId;
-  /**
-   * The type of the screen the plus was on; used only when the text has no time, amount or
-   * repeat. Budżet's "expense" needs an amount anyway, so there the normal guess decides.
-   */
+  /** The type of the screen the plus was on; used only when the text has no time. */
   hint?: AddType;
   /** The day of an event without a day in the text (the day chosen in Kalendarz); else today. */
   eventDay?: IsoDate;
@@ -41,17 +34,13 @@ export interface GuessContext {
   now?: ClockTime;
 }
 
-/** What the app understood. `text` is the title, the product, the chore or the expense note. */
+/** What the app understood. `text` is the title or the product. */
 export interface Guess {
   type: AddType;
   text: string;
   who: Assignee;
   day: IsoDate | null;
-  /** 0 (Monday) to 6 when `day` came from a weekday name. */
-  weekday: number | null;
   time: ClockTime | null;
-  amount: number | null;
-  everyDays: number | null;
 }
 
 /** What the chips changed; unset keeps the guess. */
@@ -74,19 +63,16 @@ export function looksLikeShopping(words: readonly string[]): boolean {
   return low.length > 0 && low.length <= 2 && !hasVerb(low);
 }
 
-/** Kalendarz always counts; Obowiązki only without a day; Zakupy only when it is no activity. */
+/** Kalendarz always counts; Zakupy only when it is no activity. */
 function screenType(signals: Signals, hint?: AddType): AddType | null {
   if (hint === "event") return hint;
-  if (hint === "chore") return signals.day === null ? hint : null;
   const low = withoutQuantities(signals.words).map((word) => word.toLowerCase());
   return hint === "shop" && !hasVerb(low) ? "shop" : null;
 }
 
-/** A repeat, a time or an amount decide; then the screen's type; then a day or a person: a task. */
+/** A time decides; then the screen's type; then a day or a person: a task. */
 export function guessType(signals: Signals, hint?: AddType): AddType {
-  if (signals.everyDays !== null) return "chore";
   if (signals.time !== null) return "event";
-  if (signals.amount !== null) return "expense";
   const screen = screenType(signals, hint);
   if (screen) return screen;
   if (signals.day !== null || signals.who !== null) return "task";
@@ -114,26 +100,22 @@ export function guess(raw: string, context: GuessContext): Guess | null {
     text: tidy(signals.words.join(" ")),
     who: signals.who ?? context.me,
     day: signals.day,
-    weekday: signals.weekday,
     time: signals.time,
-    amount: signals.amount,
-    everyDays: signals.everyDays,
   };
 }
 
-/** Chores and expenses belong to one person ("Razem" becomes me); alone everything is mine. */
-export function fitWho(type: AddType, who: Assignee, household: Household, me: PersonId) {
-  if (isSolo(household)) return me;
-  return who === "both" && (type === "chore" || type === "expense") ? me : who;
+/** Alone everything is mine. */
+export function fitWho(who: Assignee, household: Household, me: PersonId): Assignee {
+  return isSolo(household) ? me : who;
 }
 
 /** The guess with the chips applied. */
 export function choose(base: Guess, choice: Choice, household: Household, me: PersonId): Guess {
   const type = choice.type ?? base.type;
-  return { ...base, type, who: fitWho(type, choice.who ?? base.who, household, me) };
+  return { ...base, type, who: fitWho(choice.who ?? base.who, household, me) };
 }
 
-/** "Ty", the other person and "Razem" (no "Razem" for chores and expenses); none for shopping or alone. */
+/** "Ty", the other person and "Razem"; none for shopping or alone. */
 export function personChoices(
   type: AddType,
   household: Household,
@@ -141,13 +123,11 @@ export function personChoices(
 ): { who: Assignee; label: string }[] {
   const other = otherPerson(household, me);
   if (type === "shop" || !other) return [];
-  const people = [
+  return [
     { who: me, label: "Ty" },
     { who: other.id, label: other.name },
+    { who: "both", label: "Razem" },
   ];
-  return type === "task" || type === "event"
-    ? [...people, { who: "both", label: "Razem" }]
-    : people;
 }
 
 /** The colour of the dot: the person's, shopping is shared ("both"). */

@@ -38,7 +38,7 @@
   });
 </script>
 
-<ScreenHeader {sub} title="Trening" {snapshot} />
+<ScreenHeader {sub} title="Trening" />
 <div class="training">
   <div class="seg" role="group" aria-label={t.tabs.label}>
     {#each SUB_TABS as tab (tab)}

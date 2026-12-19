@@ -1,10 +1,9 @@
-import { amountText } from "./budget.ts";
 import { inWindow, type DateWindow } from "./calendar.ts";
 import { startDay, type FormDay } from "./event-form.ts";
-import { choreOf, eventOf, expenseOf, passedToday, shopOf } from "./guess-items.ts";
+import { eventOf, passedToday, shopOf } from "./guess-items.ts";
 import type { Guess, GuessContext } from "./guess.ts";
 import { guessSection } from "./shop.ts";
-import type { Assignee, ClockTime, IsoDate, PersonId } from "./types.ts";
+import type { Assignee, ClockTime, IsoDate } from "./types.ts";
 
 /** "Szczegóły": the full form of the chosen type starts with what the quick field guessed. */
 
@@ -21,20 +20,6 @@ export interface EventStart {
   date: IsoDate | null;
   start: ClockTime;
   end: ClockTime;
-}
-
-export interface ExpenseStart {
-  amount: string;
-  category: string;
-  note: string;
-  date: IsoDate;
-  paidBy: PersonId;
-}
-
-export interface ChoreStart {
-  name: string;
-  everyDays: number;
-  turn: PersonId;
 }
 
 export function shopStart(item: Guess, sections: readonly string[]): ShopStart {
@@ -56,15 +41,4 @@ export function eventStart(item: Guess, context: GuessContext): EventStart {
 export function guessedFormDay(date: IsoDate, today: IsoDate, window: DateWindow): FormDay {
   if (date >= today && inWindow(date, window)) return startDay(date, today, window);
   return { choice: "other", other: date };
-}
-
-export function expenseStart(item: Guess, context: GuessContext): ExpenseStart {
-  const { date, category, note, paidBy } = expenseOf(item, context);
-  const amount = item.amount === null ? "" : amountText(item.amount);
-  return { amount, category, note, date, paidBy };
-}
-
-export function choreStart(item: Guess, me: PersonId): ChoreStart {
-  const { name, everyDays, nextTurn } = choreOf(item, me);
-  return { name, everyDays, turn: nextTurn };
 }

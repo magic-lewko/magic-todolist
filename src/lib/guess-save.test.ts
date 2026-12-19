@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_BUDGET } from "./budget.ts";
-import { choreStart, eventStart, expenseStart, shopStart } from "./guess-forms.ts";
-import { describe as line, hourLater, shopOf, taskDraftOf } from "./guess-items.ts";
+import { eventStart, shopStart } from "./guess-forms.ts";
+import { hourLater, shopOf, taskDraftOf } from "./guess-items.ts";
 import { addChange, type NewIds } from "./guess-save.ts";
 import { choose, guess, type Guess, type GuessContext } from "./guess.ts";
 import { DEFAULT_SECTIONS } from "./sections.ts";
 
 const TODAY = "2026-12-10";
-const NBSP = String.fromCharCode(160);
 
 const context: GuessContext = {
   today: TODAY,
@@ -100,30 +99,6 @@ describe("addChange: the same rows the forms create", () => {
       end: "19:00",
     });
   });
-
-  it("an expense paid by the chosen person", () => {
-    const paid = choose(sure("45,90 biedronka"), { who: "p2" }, context.household, "p1");
-    expect(change(paid)).toMatchObject({
-      table: "expenses",
-      rowId: "w-1",
-      values: {
-        date: TODAY,
-        amount: 4590,
-        category: "Jedzenie",
-        note: "Biedronka",
-        paidBy: "p2",
-        addedBy: "p1",
-      },
-    });
-  });
-
-  it("a chore every 7 days, my turn first", () => {
-    expect(change(sure("co tydzień odkurzanie"))).toMatchObject({
-      table: "chores",
-      rowId: "c-1",
-      values: { name: "Odkurzanie", everyDays: 7, nextTurn: "p1", lastDone: null, lastBy: null },
-    });
-  });
 });
 
 describe("guessed values", () => {
@@ -138,19 +113,6 @@ describe("guessed values", () => {
     expect(shopOf(sure("mleko"), ["Pieczywo", "Inne"]).section).toBe("Inne");
     expect(shopOf(sure("pieczarki"), DEFAULT_SECTIONS).section).toBe("Warzywa i owoce");
     expect(shopOf(sure("śrubki"), DEFAULT_SECTIONS).section).toBe("Inne");
-  });
-
-  it("a category only the household has, else its first one, shown before saving", () => {
-    const budget = [
-      { category: "Dom", limit: 0 },
-      { category: "Paliwo", limit: 0 },
-    ];
-    const own = { household: { ...context.household, budget } };
-    expect(line(sure("45,90 biedronka", own), { ...context, ...own })).toBe(
-      `45,90${NBSP}zł, Dom, Biedronka`,
-    );
-    expect(line(sure("120 zł kino", context), context)).toBe(`120${NBSP}zł, Rozrywka, Kino`);
-    expect(line(sure("80 zł orlen", context), context)).toBe(`80${NBSP}zł, Transport, Orlen`);
   });
 
   it("the task form starts on the guessed day", () => {
@@ -173,7 +135,7 @@ describe("Szczegóły: form start values", () => {
     });
   });
 
-  it("event, expense and chore", () => {
+  it("event", () => {
     expect(eventStart(sure("jutro 18:00 dentysta"), context)).toEqual({
       title: "Dentysta",
       who: "p1",
@@ -182,19 +144,5 @@ describe("Szczegóły: form start values", () => {
       end: "19:00",
     });
     expect(eventStart(sure("kino 19:00"), context).date).toBeNull();
-    expect(expenseStart(sure("45,90 biedronka"), context)).toEqual({
-      amount: "45,90",
-      category: "Jedzenie",
-      note: "Biedronka",
-      date: TODAY,
-      paidBy: "p1",
-    });
-    const noAmount = choose(sure("biedronka"), { type: "expense" }, context.household, "p1");
-    expect(expenseStart(noAmount, context).amount).toBe("");
-    expect(choreStart(sure("co 3 dni Kuba podlać kwiaty"), "p1")).toEqual({
-      name: "Podlać kwiaty",
-      everyDays: 3,
-      turn: "p2",
-    });
   });
 });

@@ -1,12 +1,6 @@
-import { addDays } from "./dates.ts";
-import type { Chore, IsoDate, Snapshot, Task } from "./types.ts";
+import type { IsoDate, Snapshot, Task } from "./types.ts";
 
 /** Numbers for the screen headers. Pure functions, so they are easy to test. */
-
-/** Null when the chore was never done: then it is due right away. */
-export function choreDue(chore: Chore): IsoDate | null {
-  return chore.lastDone === null ? null : addDays(chore.lastDone, chore.everyDays);
-}
 
 export function tasksDueBy(snapshot: Snapshot, day: IsoDate): number {
   return snapshot.tasks.filter((task) => !task.done && task.due !== null && task.due <= day).length;
@@ -18,13 +12,6 @@ export function openTasks(snapshot: Snapshot): number {
 
 export function itemsToBuy(snapshot: Snapshot): number {
   return snapshot.shopping.filter((item) => !item.bought).length;
-}
-
-export function choresDueBy(snapshot: Snapshot, day: IsoDate): number {
-  return snapshot.chores.filter((chore) => {
-    const due = choreDue(chore);
-    return due === null || due <= day;
-  }).length;
 }
 
 export function eventsOn(snapshot: Snapshot, day: IsoDate): number {

@@ -1,14 +1,11 @@
 <script lang="ts">
   import { app, type OpenSheet } from "../lib/app.svelte.ts";
   import { localDateTime, today } from "../lib/dates.ts";
-  import { choreStart, eventStart, expenseStart, shopStart } from "../lib/guess-forms.ts";
+  import { eventStart, shopStart } from "../lib/guess-forms.ts";
   import { taskDraftOf } from "../lib/guess-items.ts";
   import BottomSheet from "./BottomSheet.svelte";
   import QuickAdd from "./QuickAdd.svelte";
-  import BudgetForm from "./sheets/BudgetForm.svelte";
-  import ChoreForm from "./sheets/ChoreForm.svelte";
   import EventForm from "./sheets/EventForm.svelte";
-  import ExpenseForm from "./sheets/ExpenseForm.svelte";
   import ShopForm from "./sheets/ShopForm.svelte";
   import StatusForm from "./sheets/StatusForm.svelte";
   import TaskForm from "./sheets/TaskForm.svelte";
@@ -17,9 +14,6 @@
     add: "Dodaj",
     task: "Zadanie",
     shop: "Produkt",
-    chore: "Obowiązek",
-    expense: "Wydatek",
-    budget: "Limity budżetu",
     status: "Twój status",
   };
 
@@ -39,7 +33,7 @@
     onclose={close}
   >
     {#if sheet?.kind === "add" && !sheet.full}
-      <QuickAdd {snapshot} hint={sheet.type} onDone={close} />
+      <QuickAdd {snapshot} hint={sheet.type} />
     {:else if sheet?.kind === "add"}
       {@const draft = sheet.draft}
       {@const context = {
@@ -56,12 +50,8 @@
           initial={draft && shopStart(draft, snapshot.household.sections)}
           onDone={close}
         />
-      {:else if sheet.type === "event"}
-        <EventForm {snapshot} initial={draft && eventStart(draft, context)} onDone={close} />
-      {:else if sheet.type === "expense"}
-        <ExpenseForm {snapshot} initial={draft && expenseStart(draft, context)} onDone={close} />
       {:else}
-        <ChoreForm {snapshot} initial={draft && choreStart(draft, snapshot.me)} onDone={close} />
+        <EventForm {snapshot} initial={draft && eventStart(draft, context)} onDone={close} />
       {/if}
     {:else if sheet?.kind === "task"}
       {@const task = byId(snapshot.tasks, sheet.id)}
@@ -69,14 +59,6 @@
     {:else if sheet?.kind === "shop"}
       {@const item = byId(snapshot.shopping, sheet.id)}
       {#if item}<ShopForm {snapshot} {item} onDone={close} />{/if}
-    {:else if sheet?.kind === "chore"}
-      {@const chore = byId(snapshot.chores, sheet.id)}
-      {#if chore}<ChoreForm {snapshot} {chore} onDone={close} />{/if}
-    {:else if sheet?.kind === "expense"}
-      {@const expense = byId(snapshot.expenses, sheet.id)}
-      {#if expense}<ExpenseForm {snapshot} {expense} onDone={close} />{/if}
-    {:else if sheet?.kind === "budget"}
-      <BudgetForm {snapshot} onDone={close} />
     {:else if sheet?.kind === "status"}
       <StatusForm {snapshot} onDone={close} />
     {/if}

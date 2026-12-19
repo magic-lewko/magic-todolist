@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { addDays, daysBetween, longDate, today } from "./dates.ts";
+import { addDays, daysBetween, longDate, shortDate, today } from "./dates.ts";
 
 const originalZone = process.env.TZ;
 afterAll(() => {
@@ -33,5 +33,12 @@ describe("longDate", () => {
   it("writes the weekday and the month in Polish", () => {
     expect(longDate("2026-12-08")).toBe("Wtorek, 8 grudnia");
     expect(longDate("2027-01-03")).toBe("Niedziela, 3 stycznia");
+  });
+});
+
+describe("shortDate", () => {
+  it("writes the day and a short month", () => {
+    expect(shortDate("2026-12-08")).toBe("8 gru");
+    expect(shortDate("2027-10-21")).toBe("21 paź");
   });
 });

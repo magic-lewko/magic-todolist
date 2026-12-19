@@ -1,13 +1,9 @@
-import { formatAmount, monthOf, monthSummary } from "./budget.ts";
-import { choresForToday, dueDay, everyLabel } from "./chores.ts";
 import { dayLabel, daysBetween } from "./dates.ts";
 import { isSolo } from "./people.ts";
-import { itemsToBuy, taskList } from "./summary.ts";
-import type { TabId } from "./tabs.ts";
-import { plural } from "./text.ts";
-import type { Assignee, Chore, IsoDate, Snapshot, Task } from "./types.ts";
+import { taskList } from "./summary.ts";
+import type { Assignee, IsoDate, Snapshot, Task } from "./types.ts";
 
-/** What the screen "Dziś" shows under the sentences: one list for today and one quiet line. */
+/** What the screen "Dziś" shows under the statuses: one list for today. */
 
 const NBSP = String.fromCharCode(160);
 const WEEK = 7;
@@ -29,16 +25,14 @@ export function tasksForToday(snapshot: Snapshot, day: IsoDate): Task[] {
 /** The colour of a row: mine, the other person's, both of us, or nobody's. Alone: all mine. */
 export type Whose = "mine" | "other" | "both" | "plain";
 
-interface RowBase {
+export interface TodayRow {
+  task: Task;
   id: string;
   title: string;
   note: string;
   late: boolean;
   whose: Whose;
 }
-
-export type TodayRow =
-  (RowBase & { kind: "task"; task: Task }) | (RowBase & { kind: "chore"; chore: Chore });
 
 function whoseOf(snapshot: Snapshot, who: Assignee | null): Whose {
   const known = who === "both" || snapshot.household.people.some((person) => person.id === who);
@@ -60,7 +54,6 @@ function taskRow(snapshot: Snapshot, task: Task, day: IsoDate): TodayRow {
   let note = task.time === null ? "" : `o${NBSP}${task.time}`;
   if (task.due !== null && late) note = `po terminie od ${sinceDay(task.due, day)}`;
   return {
-    kind: "task",
     task,
     id: task.id,
     title: task.title,
@@ -70,55 +63,7 @@ function taskRow(snapshot: Snapshot, task: Task, day: IsoDate): TodayRow {
   };
 }
 
-function choreRow(snapshot: Snapshot, chore: Chore, day: IsoDate): TodayRow {
-  const every = everyLabel(chore.everyDays);
-  const overdue = daysBetween(dueDay(chore, day), day);
-  const late = overdue > 0;
-  const note = late ? `${every}, ${plural(overdue, "dzień", "dni", "dni")} po terminie` : every;
-  return {
-    kind: "chore",
-    chore,
-    id: chore.id,
-    title: chore.name,
-    note,
-    late,
-    whose: whoseOf(snapshot, chore.nextTurn),
-  };
-}
-
-/** "Do zrobienia dziś": the tasks of today and late ones, then the chores due today or late. */
+/** "Do zrobienia": the tasks of today and late ones. */
 export function todayRows(snapshot: Snapshot, day: IsoDate): TodayRow[] {
-  return [
-    ...tasksForToday(snapshot, day).map((task) => taskRow(snapshot, task, day)),
-    ...choresForToday(snapshot, day).map((chore) => choreRow(snapshot, chore, day)),
-  ];
-}
-
-/** A piece of the quiet line; with a tab it is a link to that screen. */
-export interface TextPart {
-  text: string;
-  tab: TabId | null;
-}
-
-const plain = (text: string): TextPart => ({ text, tab: null });
-
-function shopParts(snapshot: Snapshot): TextPart[] {
-  const left = itemsToBuy(snapshot);
-  if (left === 0) return [plain("Lista zakupów jest pusta.")];
-  const things = plural(left, "rzecz", "rzeczy", "rzeczy");
-  return [plain("Na liście zakupów "), { text: things, tab: "zakupy" }, plain(".")];
-}
-
-function budgetParts(spent: number, limit: number): TextPart[] {
-  const over = spent > limit;
-  const lead = over ? " Budżet przekroczony o " : " W budżecie zostało ";
-  const amount = formatAmount(over ? spent - limit : limit - spent);
-  return [plain(lead), { text: amount, tab: "budzet" }, plain(".")];
-}
-
-/** "Na liście zakupów 7 rzeczy. W budżecie zostało 4 321 zł." Without limits: no budget part. */
-export function shopAndBudget(snapshot: Snapshot, day: IsoDate): TextPart[] {
-  const month = monthSummary(snapshot.expenses, snapshot.household.budget, monthOf(day));
-  const budget = month.limit > 0 ? budgetParts(month.spent, month.limit) : [];
-  return [...shopParts(snapshot), ...budget];
+  return tasksForToday(snapshot, day).map((task) => taskRow(snapshot, task, day));
 }

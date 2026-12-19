@@ -1,12 +1,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { createRow, deleteShopItem, updateRow } from "../../lib/actions.ts";
+  import { createRow } from "../../lib/actions.ts";
   import { app } from "../../lib/app.svelte.ts";
+  import { editSaver } from "../../lib/autosave.ts";
   import { perform, rowId, stamp } from "../../lib/session.ts";
   import { capitalise, guessSection, newShopItem, sectionOptions } from "../../lib/shop.ts";
   import { hashFor } from "../../lib/tabs.ts";
   import type { ShopStart } from "../../lib/guess-forms.ts";
   import type { ShopItem, Snapshot } from "../../lib/types.ts";
+  import { removeItem } from "../../lib/undoable.ts";
 
   let {
     snapshot,
@@ -33,22 +35,38 @@
     if (app.tab !== "zakupy") location.hash = hashFor("zakupy");
   }
 
-  async function save(row: ShopItem): Promise<void> {
+  let removed = false;
+  const opened = untrack(() => item);
+  const saver = opened && editSaver("shopping", opened);
+
+  /** Editing saves itself when the app hides and when the sheet closes (T17). */
+  function saveEdit(): void {
+    if (removed || !opened || !saver || !ready) return;
+    if (!app.snapshot?.shopping.some((entry) => entry.id === opened.id)) return;
     const values = { name: capitalise(name), quantity: quantity.trim(), section };
-    await perform(updateRow("shopping", row, values, stamp()));
-    onDone();
+    void perform(saver.save(values, stamp()));
   }
+
+  $effect(() => {
+    if (!saver) return;
+    const onHide = () => document.visibilityState === "hidden" && saveEdit();
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      saveEdit();
+    };
+  });
 
   function submit(event: SubmitEvent): void {
     event.preventDefault();
-    if (!ready) return;
-    void (item ? save(item) : add());
+    if (item) onDone();
+    else if (ready) void add();
   }
 
-  async function remove(row: ShopItem): Promise<void> {
-    if (!window.confirm(`Usunąć „${row.name}” z listy?`)) return;
-    await perform(deleteShopItem(row, stamp()));
+  function remove(row: ShopItem): void {
+    removed = true;
     onDone();
+    void removeItem(row);
   }
 </script>
 
@@ -71,17 +89,18 @@
       </select>
     </label>
   </div>
-  <button class="btn" type="submit" disabled={!ready}>{item ? "Zapisz" : "Dodaj do listy"}</button>
   {#if item}
     {@const row = item}
-    <button class="btn-danger" type="button" onclick={() => void remove(row)}>Usuń</button>
+    <button class="btn-danger" type="button" onclick={() => remove(row)}>Usuń produkt</button>
+  {:else}
+    <button class="btn" type="submit" disabled={!ready}>Dodaj do listy</button>
   {/if}
-  <button class="btn-quiet" type="button" onclick={onDone}>Zamknij</button>
 </form>
 
 <style>
   .two {
     display: grid;
+    margin-bottom: 4px;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
     margin-top: 12px;

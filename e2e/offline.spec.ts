@@ -10,7 +10,7 @@ test("AC3 bez sieci: po wyłączeniu sieci i odświeżeniu aplikacja się otwier
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Zadania");
-  await expect(page.locator(".screen-sub")).toHaveText("9 do zrobienia");
+  await expect(page.locator(".screen-header .kicker")).toHaveText("9 do zrobienia");
   await proof(page, "AC3-bez-sieci");
 });
 

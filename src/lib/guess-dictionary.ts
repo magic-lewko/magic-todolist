@@ -1,9 +1,8 @@
 import { fallbackSection, guessDepartment, OTHER_SECTION } from "./shop.ts";
-import type { BudgetLimit } from "./types.ts";
 
 /**
- * Where a product goes on the shopping list and which budget category an expense has, from
- * common Polish words. Only departments and categories the household has are chosen.
+ * Where a product goes on the shopping list, from common Polish words. Only departments the
+ * household has are chosen.
  */
 
 /** Products the department words of shop.ts do not know yet. */
@@ -32,38 +31,6 @@ const MORE_PRODUCTS: readonly [RegExp, string][] = [
   ],
 ];
 
-/** Expense words, the first match wins: food before transport, so "uber eats" is food. */
-const SPEND: readonly [RegExp, string][] = [
-  [
-    /biedronk|lidl|żabk|zabk|kaufland|auchan|carrefour|netto|dino|stokrotk|lewiatan|aldi|intermarche|polomarket|spar|piekarn|pizz|obiad|kolacj|śniadani|sniadani|restaurac|kebab|mcdonald|maczek|kfc|burger|sushi|kawiarn|glovo|pyszne|wolt|uber ?eats|spożyw|spozyw|warzywniak|zakupy/i,
-    "Jedzenie",
-  ],
-  [
-    /kino|netflix|koncert|spotify|hbo|disney|teatr|muzeum|steam|playstation|xbox|gra |gry|książk|ksiazk|basen|siłowni|silowni|wycieczk|bilet do kina|empik/i,
-    "Rozrywka",
-  ],
-  [
-    /aptek|lekarz|dentyst|leki|lek |przychodni|badani|okulist|fizjo|rehabilit|szczepi|luxmed|medicover|enel|witamin/i,
-    "Zdrowie",
-  ],
-  [
-    /prąd|prad|gaz |gazu|czynsz|internet|telefon|abonament|rachun|opłat|oplat|ubezpiecz|rata|kredyt|podatek|śmieci|smieci/i,
-    "Rachunki",
-  ],
-  [
-    /buty|but |kurtk|spodnie|sukienk|koszul|bluz|sweter|swetr|skarpet|ciuch|zara|h&m|reserved|ccc|sinsay|deichmann|czapk|rękawicz|rekawicz/i,
-    "Ubrania",
-  ],
-  [
-    /ikea|castorama|leroy|obi |jysk|mebl|pościel|posciel|ręcznik|recznik|naczyni|żarów|zarow|farb|narzędzi|narzedzi|rossmann|hebe|pepco|action|środki czyst|srodki czyst|remont/i,
-    "Dom",
-  ],
-  [
-    /paliw|benzyn|diesel|orlen|lotos|shell|circle k|bilet|uber|bolt|taxi|taksówk|taksowk|parking|autostrad|pkp|intercity|mpk|ztm|myjni|mechanik|opon|warsztat/i,
-    "Transport",
-  ],
-];
-
 const fromList = (list: readonly [RegExp, string][], text: string) =>
   list.find(([pattern]) => pattern.test(text))?.[1] ?? null;
 
@@ -78,12 +45,4 @@ export function productDepartment(name: string): string {
 export function shopSection(name: string, sections: readonly string[]): string {
   const department = productDepartment(name);
   return sections.includes(department) ? department : fallbackSection(sections);
-}
-
-/** The budget category the words suggest, only among the household's; else its first one. */
-export function spendCategory(text: string, budget: readonly BudgetLimit[]): string {
-  const names = budget.map((line) => line.category);
-  const words = ` ${text.trim().toLowerCase()} `;
-  const known = SPEND.filter(([, category]) => names.includes(category));
-  return fromList(known, words) ?? names[0] ?? OTHER_SECTION;
 }

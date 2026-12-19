@@ -1,4 +1,4 @@
-import { addDays, localDateTime } from "./dates.ts";
+import { addDays, localDateTime, shortDate } from "./dates.ts";
 import type { FieldValues } from "./protocol.ts";
 import { isSolo, otherPerson } from "./people.ts";
 import type { Assignee, ClockTime, Household, IsoDate, PersonId, Task } from "./types.ts";
@@ -202,6 +202,13 @@ export function newTaskValues(
   };
 }
 
-export function deleteQuestion(task: Task): string {
-  return `Usunąć zadanie „${task.title}”?`;
+/**
+ * The quiet text right of a task: the date when it is not today or tomorrow (the group says
+ * that), and the time. Red when the task is late.
+ */
+export function taskMeta(task: Task, today: IsoDate): { text: string; late: boolean } {
+  if (task.done || task.due === null) return { text: "", late: false };
+  const near = task.due === today || task.due === addDays(today, 1);
+  const parts = [near ? "" : shortDate(task.due), task.time ?? ""].filter((part) => part !== "");
+  return { text: parts.join(", "), late: task.due < today };
 }

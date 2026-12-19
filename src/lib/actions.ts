@@ -7,12 +7,9 @@ import type {
   UpdateChange,
 } from "./protocol.ts";
 import { otherPerson } from "./people.ts";
-import { formatBudget } from "./budget.ts";
 import type {
-  BudgetLimit,
   CalendarEvent,
   Chore,
-  Expense,
   IsoDate,
   Mode,
   PersonId,
@@ -91,10 +88,16 @@ export function deleteShopItem(item: ShopItem, stamp: Stamp): DeleteChange {
   return deleteRow("shopping", item.id, stamp, { name, quantity, section });
 }
 
-/** Deletes an expense unless the other person changed its amount, category or date meanwhile. */
-export function deleteExpense(expense: Expense, stamp: Stamp): DeleteChange {
-  const { amount, category, date } = expense;
-  return deleteRow("expenses", expense.id, stamp, { amount, category, date });
+/** Puts a deleted task back with the same id and fields: the button "Cofnij" (T17). */
+export function restoreTask(task: Task, stamp: Stamp): CreateChange {
+  const { id, ...values } = task;
+  return createRow("tasks", id, { ...values }, stamp);
+}
+
+/** Puts a deleted product back with the same id and fields: the button "Cofnij" (T17). */
+export function restoreShopItem(item: ShopItem, stamp: Stamp): CreateChange {
+  const { id, ...values } = item;
+  return createRow("shopping", id, { ...values }, stamp);
 }
 
 export function toggleTask(task: Task, id: string, now: Date): UpdateChange {
@@ -120,7 +123,10 @@ export function clearBought(items: readonly ShopItem[], stamp: Stamper): DeleteC
     .map((item) => deleteRow("shopping", item.id, stamp(), { bought: true }));
 }
 
-/** "Zrobione": done today by me; the turn goes to the other person (to me again when alone). */
+/**
+ * "Zrobione" of a chore: done today by me, the turn goes to the other person. The app no longer
+ * shows chores (T15), but the sheet script tests still build chore changes with it.
+ */
 export function choreDone(
   chore: Chore,
   snapshot: Snapshot,
@@ -160,18 +166,6 @@ export function setMode(mode: Mode, stamp: Stamp): UpdateChange {
     rowId: "mode",
     action: "update",
     values: { mode },
-    from: {},
-    at: stamp.at,
-  };
-}
-
-export function setBudget(limits: readonly BudgetLimit[], stamp: Stamp): UpdateChange {
-  return {
-    id: stamp.id,
-    table: "settings",
-    rowId: "budget",
-    action: "update",
-    values: { budget: formatBudget(limits) },
     from: {},
     at: stamp.at,
   };

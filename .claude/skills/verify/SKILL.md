@@ -19,7 +19,7 @@ This is the recipe to prove that a change works in the real app.
 ## Log in
 
 Without a link the app runs the demo household. A person connects by pasting their link from the
-"Dom" menu of the sheet in Ustawienia (the sections button at the bottom, then "Ustawienia").
+"Dom" menu of the sheet in Ustawienia ("Więcej" in the tab bar at the bottom, then "Ustawienia").
 Never write a key or the web app id into the repo, a test or a proof page. Tests connect to the
 fake script from `e2e/fake-script.ts` with its test keys (`KEY_P1` is "Mateusz", `KEY_P2` is
 "Ania").
@@ -27,7 +27,7 @@ fake script from `e2e/fake-script.ts` with its test keys (`KEY_P1` is "Mateusz",
 ## Test data
 
 The demo household is made by `src/lib/demo-data.ts` relative to today, so it is always the same
-shape: 3 tasks due today or late, 9 open tasks, 7 things to buy, 2 chores due, 5 events today.
+shape: 3 tasks due today or late, 9 open tasks, 7 things to buy, 5 events today.
 To reset it, delete the IndexedDB database `mtl` in the browser.
 
 ## Checks

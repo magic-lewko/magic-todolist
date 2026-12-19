@@ -1,20 +1,16 @@
 import type { NewEvent } from "./actions.ts";
-import { formatAmount, type NewExpense } from "./budget.ts";
 import { calendarWindow, inWindow } from "./calendar.ts";
-import { everyLabel } from "./chores.ts";
 import { addDays, dayLabel } from "./dates.ts";
 import { DEFAULT_START } from "./event-form.ts";
-import { shopSection, spendCategory } from "./guess-dictionary.ts";
-import { lastWeekday } from "./guess-when.ts";
-import { shopName, type Guess, type GuessContext } from "./guess.ts";
+import { shopSection } from "./guess-dictionary.ts";
+import { shopName, type AddType, type Guess, type GuessContext } from "./guess.ts";
 import type { TaskDraft, When } from "./tasks.ts";
-import type { ClockTime, IsoDate, PersonId } from "./types.ts";
+import type { ClockTime, IsoDate } from "./types.ts";
 
 /** What a guess saves as each type, the line that shows it before saving, and what blocks it. */
 
 const NBSP = String.fromCharCode(160);
 const LAST_MINUTE = 23 * 60 + 59;
-const DEFAULT_EVERY_DAYS = 7;
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -86,34 +82,8 @@ export function shopOf(
   return { name, section: shopSection(name, sections) };
 }
 
-/** A weekday on an expense is the last such day, never one ahead ("poniedziałek 30 zł"). */
-function expenseDate(item: Guess, today: IsoDate): IsoDate {
-  return item.weekday === null ? (item.day ?? today) : lastWeekday(item.weekday, today);
-}
-
-export function expenseOf(item: Guess, context: GuessContext): NewExpense {
-  return {
-    date: expenseDate(item, context.today),
-    amount: item.amount ?? 0,
-    category: spendCategory(item.text, context.household.budget),
-    note: item.text,
-    paidBy: item.who === "both" ? context.me : item.who,
-  };
-}
-
-export function choreOf(item: Guess, me: PersonId) {
-  return {
-    name: item.text,
-    everyDays: item.everyDays ?? DEFAULT_EVERY_DAYS,
-    nextTurn: item.who === "both" ? me : item.who,
-  };
-}
-
 /** Why the guess cannot be saved yet, or null. */
 export function problemOf(item: Guess, context: GuessContext): string | null {
-  if (item.type === "expense") {
-    return item.amount === null ? "Dopisz kwotę, na przykład 45,90." : null;
-  }
   const name = item.type === "shop" ? shopName(item.text) : item.text;
   if (name === "") return "Dopisz, co to jest.";
   const window = calendarWindow(context.today);
@@ -132,25 +102,27 @@ function taskLine(item: Guess, context: GuessContext): string {
   return `${item.text}, ${dayLabel(due, context.today)}${time}`;
 }
 
-function expenseLine(item: Guess, context: GuessContext): string {
-  const expense = expenseOf(item, context);
-  const parts = [formatAmount(expense.amount), expense.category, expense.note];
-  if (expense.date !== context.today) parts.push(dayLabel(expense.date, context.today));
-  return parts.filter((part) => part !== "").join(", ");
-}
-
 /** The line above the chips: "Dentysta, jutro o 18:00, w kalendarzu Dom". */
 export function describe(item: Guess, context: GuessContext): string {
   const problem = problemOf(item, context);
   if (problem) return problem;
   if (item.type === "task") return taskLine(item, context);
-  if (item.type === "expense") return expenseLine(item, context);
-  if (item.type === "chore")
-    return `${item.text}, ${everyLabel(choreOf(item, context.me).everyDays)}`;
   if (item.type === "shop") {
     const { name, section } = shopOf(item, context.household.sections);
     return `${name} na liście zakupów, dział ${section}`;
   }
   const event = eventOf(item, context);
   return `${item.text}, ${dayLabel(event.date, context.today)} ${at(event.start ?? "")}, w${NBSP}kalendarzu Dom`;
+}
+
+const ADDED: Record<AddType, string> = {
+  task: "Dodano zadanie",
+  shop: "Dodano do zakupów",
+  event: "Dodano do kalendarza",
+};
+
+/** The line under the field after adding, while it stays open for the next thing (T17). */
+export function addedLine(item: Guess): string {
+  const name = item.type === "shop" ? shopName(item.text) : item.text;
+  return `${ADDED[item.type]}: ${name}`;
 }

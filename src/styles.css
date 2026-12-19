@@ -1,21 +1,23 @@
 /*
- * Look "Cisza" (.msa/pages/2026-12-09-1100-t7-mockup-3-kierunki-wygladu.html, direction A).
- * People have the hues of their Google Calendar event colours: p1 Peacock, p2 Grape, both Banana.
- * index.html sets data-theme before the first paint; src/lib/palette.test.ts checks the contrast.
+ * Look "PRO" (T16, direction A of .msa/pages/2026-12-19-1536-t15-mockup-wyglad-pro.html): neutral
+ * greys, colour only for meaning. People keep the hues of their Google Calendar event colours:
+ * p1 Peacock, p2 Grape, both Banana. index.html sets data-theme before the first paint;
+ * src/lib/palette.test.ts checks the contrast.
  */
 :root {
-  --bg: #f3f5f3;
+  --bg: #f3f3f4;
   --surface: #ffffff;
-  --surface-2: #ebefec;
-  --ink: #142020;
-  --ink-2: #485453;
-  --ink-3: #5d6867;
-  --line: #dde2de;
-  --line-2: #e9ece9;
-  --accent: #142020;
+  --surface-2: #f3f3f4;
+  --elev: #ffffff;
+  --ink: #18181b;
+  --ink-2: #4f4f57;
+  --ink-3: #67676f;
+  --line: #e4e4e7;
+  --line-2: #efeff1;
+  --accent: #18181b;
   --on-accent: #ffffff;
   --sheet: #ffffff;
-  --mark: #142020;
+  --mark: #18181b;
   --focus: #0877ab;
   --note-bg: #faf0d2;
   --note-ink: #6e5000;
@@ -33,54 +35,57 @@
   --both-on: #2a2000;
   --both-soft: #faf0d2;
   --both-ink: #6e5000;
-  --shadow: none;
-  --backdrop: rgb(20 32 32 / 0.3);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.14);
+  --lift: 0 6px 18px rgb(0 0 0 / 0.18);
+  --backdrop: rgb(0 0 0 / 0.32);
+  --bar: rgb(255 255 255 / 0.92);
   --mine: var(--p1);
   --mine-on: var(--p1-on);
   --other: var(--p2);
   --other-on: var(--p2-on);
   --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   --title: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
-  --num:
-    "DIN Alternate", Bahnschrift, "Segoe UI Variable Display", system-ui, -apple-system, Roboto,
-    sans-serif;
-  --radius: 18px;
-  --tabbar-height: 76px;
+  --num: var(--title);
+  --radius: 14px;
+  --tabbar-height: 58px;
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --bg: #0e1313;
-  --surface: #172020;
-  --surface-2: #212b2a;
-  --ink: #e9efed;
-  --ink-2: #b0bbb9;
-  --ink-3: #8f9a98;
-  --line: #2a3433;
-  --line-2: #212a29;
-  --accent: #e9efed;
-  --on-accent: #0e1313;
-  --sheet: #1d2726;
-  --mark: #e9efed;
+  --bg: #222226;
+  --surface: #111113;
+  --surface-2: #222226;
+  --elev: #36363c;
+  --ink: #f4f4f5;
+  --ink-2: #b4b4bc;
+  --ink-3: #8f8f98;
+  --line: #2c2c31;
+  --line-2: #1f1f23;
+  --accent: #f4f4f5;
+  --on-accent: #111113;
+  --sheet: #18181b;
+  --mark: #f4f4f5;
   --focus: #4db6ea;
   --note-bg: #352d13;
   --note-ink: #f6dc8d;
   --warn: #f2c94c;
   --danger: #ff8d73;
   --p1: #4db6ea;
-  --p1-on: #0e1313;
+  --p1-on: #111113;
   --p1-soft: #13303f;
   --p1-ink: #a3d9f4;
   --p2: #c78be0;
-  --p2-on: #0e1313;
+  --p2-on: #111113;
   --p2-soft: #2f2038;
   --p2-ink: #e3c4f0;
   --both: #f2c94c;
   --both-on: #2a2000;
   --both-soft: #352d13;
   --both-ink: #f6dc8d;
-  --shadow: none;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+  --lift: 0 6px 18px rgb(0 0 0 / 0.5);
   --backdrop: rgb(0 0 0 / 0.55);
+  --bar: rgb(17 17 19 / 0.92);
   color-scheme: dark;
 }
 
@@ -122,11 +127,11 @@ button {
 }
 
 .content {
-  padding: 34px 24px calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 40px);
+  padding: 30px 20px calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 96px);
 }
 
 .demo-note {
-  margin: 8px 24px 0;
+  margin: 8px 20px 0;
   color: var(--ink-3);
   font-size: 13px;
 }
@@ -136,7 +141,7 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 8px 24px 0;
+  margin: 8px 20px 0;
   color: var(--ink-2);
   font-size: 14px;
 }
@@ -145,9 +150,9 @@ button {
   flex: none;
   min-height: 36px;
   padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-2);
   color: var(--ink);
   font-weight: 600;
 }
@@ -161,32 +166,248 @@ button {
   white-space: nowrap;
 }
 
+/* Screen title: a small grey line above a large title. */
 .screen-header {
-  margin: 0 0 14px;
+  margin: 0 0 16px;
+}
+
+.kicker,
+.screen-sub {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .screen-header h1 {
-  margin: 0 0 4px;
-  font: 650 30px/1.15 var(--title);
+  margin: 2px 0 0;
+  font: 700 30px/1.15 var(--title);
   letter-spacing: -0.02em;
 }
 
-.screen-sub {
-  margin: 0 0 14px;
-  color: var(--ink-3);
-  font-size: 14px;
+/* Section heading with a hairline under it. */
+.sec {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 26px 0 2px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font: 650 15px/1.3 var(--title);
 }
 
-.wip {
+.sec h2 {
+  margin: 0;
+  font: inherit;
+}
+
+.sec .count {
+  color: var(--ink-3);
+  font: 600 13px var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.wip,
+.empty-note {
   margin: 0;
   color: var(--ink-3);
   font-size: 15px;
   line-height: 1.5;
 }
 
+.empty-note {
+  padding: 12px 0;
+}
+
 .icon {
   width: 22px;
   height: 22px;
+}
+
+/* Lists: one look for every row with a box to tick. */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
+  min-height: 48px;
+  padding: 6px 0;
+}
+
+.row .open {
+  position: relative;
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.3;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.row .open::after {
+  position: absolute;
+  inset: -12px -8px;
+  content: "";
+}
+
+.row .open:focus-visible {
+  outline: none;
+}
+
+.row .open:focus-visible::after {
+  border-radius: 8px;
+  outline: 2px solid var(--focus);
+}
+
+.row .note {
+  display: block;
+  margin-top: 1px;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.row .meta {
+  color: var(--ink-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.row .late {
+  color: var(--danger);
+}
+
+.row.done .open {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+
+.ck {
+  --pc: var(--ink-3);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1.75px solid var(--pc);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--surface);
+  transition: background-color 0.12s ease-out;
+}
+
+.ck::after {
+  position: absolute;
+  inset: -12px;
+  content: "";
+}
+
+.ck.mine {
+  --pc: var(--mine);
+}
+
+.ck.other {
+  --pc: var(--other);
+}
+
+.ck.p1 {
+  --pc: var(--p1);
+}
+
+.ck.p2 {
+  --pc: var(--p2);
+}
+
+.ck.both {
+  --pc: var(--both);
+}
+
+.ck[aria-checked="true"] {
+  border-color: var(--ink-3);
+  background: var(--ink-3);
+}
+
+.ck svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The one switch of the app: a grey track, the chosen part lifted. */
+.seg {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.seg button {
+  flex: 1 1 auto;
+  min-height: 34px;
+  padding: 7px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+  font: 600 13.5px/1.5 var(--ui);
+  white-space: nowrap;
+}
+
+.seg button[aria-pressed="true"] {
+  background: var(--elev);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+/* A grey block that leads to a screen or shows a few lines. */
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.chev {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.text-btn {
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: 600 14px var(--ui);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -196,15 +417,15 @@ button {
   }
 }
 
-/* Bottom sheets: settings, adding and editing. */
+/* Bottom sheets: adding, editing, the status and the settings. */
 dialog.sheet {
   width: 100%;
   max-width: 480px;
   max-height: 90dvh;
   margin: auto auto 0;
-  padding: 10px 24px calc(26px + env(safe-area-inset-bottom));
+  padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
   border: 0;
-  border-radius: 28px 28px 0 0;
+  border-radius: 22px 22px 0 0;
   background: var(--sheet);
   color: var(--ink);
   transition: transform 0.16s ease-out;
@@ -220,8 +441,8 @@ dialog.sheet::backdrop {
 
 /* The handle and the title: drag them down to close the sheet. */
 .sheet-top {
-  margin: -10px -24px 0;
-  padding: 10px 24px 0;
+  margin: -10px -20px 0;
+  padding: 10px 20px 0;
   touch-action: none;
   cursor: grab;
   -webkit-user-select: none;
@@ -230,21 +451,22 @@ dialog.sheet::backdrop {
 
 .grab {
   width: 36px;
-  height: 4px;
-  margin: 0 auto 18px;
-  border-radius: 2px;
+  height: 5px;
+  margin: 0 auto 16px;
+  border-radius: 3px;
   background: var(--line);
 }
 
 .sheet h2 {
-  margin: 0 0 4px;
-  font: 600 20px var(--num);
+  margin: 0 0 12px;
+  font: 700 20px/1.25 var(--title);
+  letter-spacing: -0.01em;
 }
 
 .lead {
   margin: 0 0 14px;
   color: var(--ink-3);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .field {
@@ -255,37 +477,50 @@ dialog.sheet::backdrop {
   display: block;
   margin-bottom: 6px;
   color: var(--ink-3);
-  font-size: 12.5px;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .sheet input,
 .sheet select {
   width: 100%;
-  padding: 12px;
-  border: 1px solid var(--line);
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
   border-radius: 12px;
-  background: var(--surface);
+  background: var(--surface-2);
   color: var(--ink);
   /* 16px: iPhone zooms the page into a smaller field and then it slides sideways. */
   font: 16px var(--ui);
 }
 
+.sheet input:focus-visible,
+.sheet select:focus-visible {
+  border-color: var(--focus);
+  outline: none;
+}
+
+.sheet input::placeholder {
+  color: var(--ink-3);
+}
+
 .error {
   margin: 10px 0 0;
   color: var(--danger);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .btn {
   width: 100%;
-  margin-top: 16px;
-  padding: 14px;
+  min-height: 50px;
+  margin-top: 18px;
+  padding: 13px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--accent);
   color: var(--on-accent);
-  font-weight: 600;
-  font-size: 15.5px;
+  font-weight: 650;
+  font-size: 16px;
 }
 
 .btn:disabled {
@@ -295,50 +530,31 @@ dialog.sheet::backdrop {
 
 .btn-quiet {
   width: 100%;
+  min-height: 48px;
   margin-top: 10px;
   padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--ink);
   font-weight: 600;
 }
 
 .sheet .seg {
-  display: flex;
-  gap: 6px;
   margin: 0 0 14px;
-  padding: 4px;
-  border-radius: 14px;
-  background: var(--bg);
-}
-
-.sheet .seg button {
-  flex: 1;
-  padding: 9px 6px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--ink-2);
-  font: 600 13.5px var(--ui);
-}
-
-.sheet .seg button[aria-pressed="true"] {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 1px 3px rgb(23 40 42 / 0.12);
 }
 
 .sheet .field + .field {
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
 .btn-danger {
-  width: 100%;
-  margin-top: 10px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
+  display: block;
+  min-height: 44px;
+  margin: 8px auto 0;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
   color: var(--danger);
   font-weight: 600;
 }

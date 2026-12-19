@@ -1,17 +1,8 @@
-import { parseAmount } from "./budget.ts";
-import {
-  colonTime,
-  dateOf,
-  dayOf,
-  dotTime,
-  everyOf,
-  looseTime,
-  weekdayIndex,
-} from "./guess-when.ts";
+import { colonTime, dateOf, dayOf, dotTime, looseTime } from "./guess-when.ts";
 import type { Assignee, ClockTime, IsoDate, Person } from "./types.ts";
 
 /**
- * Reads the words of the quick "Dodaj" field: days, times, amounts, repeats and people. Every word
+ * Reads the words of the quick "Dodaj" field: days, times and people. Every word
  * it understands leaves the text; the rest is the title. The first match of each kind wins, a
  * second one stays in the title.
  */
@@ -19,11 +10,7 @@ import type { Assignee, ClockTime, IsoDate, Person } from "./types.ts";
 export interface Signals {
   words: string[];
   day: IsoDate | null;
-  /** 0 (Monday) to 6 when the day came from a weekday name: an expense takes the last such day. */
-  weekday: number | null;
   time: ClockTime | null;
-  amount: number | null;
-  everyDays: number | null;
   who: Assignee | null;
 }
 
@@ -42,10 +29,6 @@ interface Hit {
 
 type Rule = (scan: Scan, at: number) => Hit | null;
 
-const NUMBER = /^\d{1,7}(?:[.,]\d{1,2})?$/;
-const MONEY = /^(\d{1,7}(?:[.,]\d{1,2})?)(?:zł|zl|pln)$/;
-const BARE_MONEY = /^\d{1,7}[.,]\d{1,2}$/;
-const CURRENCY = new Set(["zł", "zl", "pln", "złotych", "zlotych"]);
 const DECIMAL = /^\d+(?:[.,]\d+)?$/;
 const WITH_UNIT = /^\d+(?:[.,]\d+)?(?:l|ml|kg|g|dag|dkg|szt|%|op)$/;
 const UNITS = new Set([
@@ -96,20 +79,7 @@ const quantity: Rule = (scan, at) => {
 
 const dayWord: Rule = (scan, at) => {
   const day = dayOf(word(scan, at), scan.today);
-  return day ? { take: 1, found: { day, weekday: weekdayIndex(word(scan, at)) } } : null;
-};
-
-const every: Rule = (scan, at) => {
-  const found = everyOf(scan.low.slice(at, at + 3));
-  return one("everyDays", found?.days ?? null, found?.take);
-};
-
-/** "120 zł", "120zł", "45,90 zł". */
-const money: Rule = (scan, at) => {
-  const joined = MONEY.exec(word(scan, at));
-  if (joined) return one("amount", parseAmount(joined[1]));
-  const next = NUMBER.test(word(scan, at)) && CURRENCY.has(word(scan, at + 1));
-  return next ? one("amount", parseAmount(word(scan, at)), 2) : null;
+  return day ? { take: 1, found: { day } } : null;
 };
 
 const prefixedTime: Rule = (scan, at) =>
@@ -117,14 +87,10 @@ const prefixedTime: Rule = (scan, at) =>
 
 const RULES: readonly Rule[] = [
   quantity,
-  every,
-  money,
   prefixedTime,
   withPrefix(["na"], (scan, at) => one("time", colonTime(word(scan, at)))),
   withPrefix(DAY_PREFIX, (scan, at) => one("day", dateOf(word(scan, at), scan.today))),
   (scan, at) => one("time", dotTime(word(scan, at))),
-  (scan, at) =>
-    BARE_MONEY.test(word(scan, at)) ? one("amount", parseAmount(word(scan, at))) : null,
   withPrefix(DAY_PREFIX, dayWord),
   (scan, at) =>
     scan.people.length > 0 && TOGETHER.has(word(scan, at)) ? one("who", "both") : null,
@@ -191,10 +157,7 @@ export function readSignals(text: string, today: IsoDate, people: readonly Perso
   const signals: Signals = {
     words: [],
     day: null,
-    weekday: null,
     time: null,
-    amount: null,
-    everyDays: null,
     who: null,
   };
   let at = 0;
