@@ -35,7 +35,7 @@ test("AC8 kalendarz: pasek tygodnia ze strzałkami, filtry chowają wydarzenia, 
   const day = today();
   await page.goto("./#/kalendarz");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kalendarz");
-  await expect(page.locator(".screen-sub")).toHaveText(monthTitle(day));
+  await expect(page.locator(".screen-header .kicker")).toHaveText(monthTitle(day));
   await expect(week(page).getByRole("button")).toHaveCount(7);
   const todayButton = week(page).getByRole("button", { name: longDate(day) });
   await expect(todayButton).toHaveAttribute("aria-pressed", "true");
@@ -81,7 +81,7 @@ test("AC8 kalendarz: pasek tygodnia ze strzałkami, filtry chowają wydarzenia, 
   await expect(
     week(page).getByRole("button", { name: longDate(addDays(day, -7)) }),
   ).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".screen-sub")).toHaveText(monthTitle(addDays(day, -7)));
+  await expect(page.locator(".screen-header .kicker")).toHaveText(monthTitle(addDays(day, -7)));
   for (let step = 0; step < 9; step += 1) await next.click();
   await expect(next).toBeDisabled();
   const last = addDays(day, 56);
@@ -89,7 +89,7 @@ test("AC8 kalendarz: pasek tygodnia ze strzałkami, filtry chowają wydarzenia, 
     "aria-pressed",
     "true",
   );
-  await expect(page.locator(".screen-sub")).toHaveText(monthTitle(last));
+  await expect(page.locator(".screen-header .kicker")).toHaveText(monthTitle(last));
   await proof(page, "AC8-strzalki-8-tygodni");
 });
 

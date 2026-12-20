@@ -26,7 +26,7 @@
   .rest {
     position: fixed;
     right: 12px;
-    bottom: calc(max(22px, env(safe-area-inset-bottom) + 8px) + 56px);
+    bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 10px);
     left: 12px;
     z-index: 9;
     display: flex;

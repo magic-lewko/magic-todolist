@@ -1,14 +1,13 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { createRow, deleteTask, updateRow } from "../../lib/actions.ts";
+  import { createRow } from "../../lib/actions.ts";
   import { app } from "../../lib/app.svelte.ts";
+  import { editSaver, taskEditFields } from "../../lib/autosave.ts";
   import { today } from "../../lib/dates.ts";
   import { perform, rowId, stamp } from "../../lib/session.ts";
   import { hashFor } from "../../lib/tabs.ts";
   import {
     canSave,
-    deleteQuestion,
-    draftFields,
     draftFromTask,
     newDraft,
     newTaskValues,
@@ -18,6 +17,7 @@
     type TaskDraft,
   } from "../../lib/tasks.ts";
   import type { Snapshot, Task } from "../../lib/types.ts";
+  import { removeTask } from "../../lib/undoable.ts";
 
   let {
     snapshot,
@@ -32,24 +32,37 @@
     untrack(() => (task ? draftFromTask(task, day) : { ...(initial ?? newDraft(snapshot.me)) })),
   );
   let busy = $state(false);
+  let removed = false;
 
   const who = $derived(whoOptions(snapshot.household, snapshot.me));
+  const opened = untrack(() => task);
+  const saver = opened && editSaver("tasks", opened);
 
-  async function save(current: Task | undefined): Promise<void> {
-    if (current) {
-      await perform(updateRow("tasks", current, draftFields(draft, day), stamp()));
-      return;
-    }
-    const values = newTaskValues(draft, day, snapshot.me, new Date());
-    await perform(createRow("tasks", rowId("t"), values, stamp()));
-    if (app.tab !== "zadania") location.hash = hashFor("zadania");
+  /** Editing saves itself when the app hides and when the sheet closes (T17). */
+  function saveEdit(): void {
+    if (removed || !opened || !saver) return;
+    if (!app.snapshot?.tasks.some((row) => row.id === opened.id)) return;
+    const fields = taskEditFields(draft, opened, day);
+    if (fields) void perform(saver.save(fields, stamp()));
   }
 
-  async function once(work: () => Promise<void>): Promise<void> {
+  $effect(() => {
+    if (!saver) return;
+    const onHide = () => document.visibilityState === "hidden" && saveEdit();
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      saveEdit();
+    };
+  });
+
+  async function add(): Promise<void> {
     busy = true;
     try {
-      await work();
+      const values = newTaskValues(draft, day, snapshot.me, new Date());
+      await perform(createRow("tasks", rowId("t"), values, stamp()));
       onDone();
+      if (app.tab !== "zadania") location.hash = hashFor("zadania");
     } finally {
       busy = false;
     }
@@ -57,14 +70,14 @@
 
   function submit(event: SubmitEvent): void {
     event.preventDefault();
-    if (busy || !canSave(draft)) return;
-    void once(() => save(task));
+    if (task) onDone();
+    else if (!busy && canSave(draft)) void add();
   }
 
-  function remove(): void {
-    const current = task;
-    if (!current || busy || !window.confirm(deleteQuestion(current))) return;
-    void once(() => perform(deleteTask(current, stamp())));
+  function remove(current: Task): void {
+    removed = true;
+    onDone();
+    void removeTask(current);
   }
 </script>
 
@@ -131,12 +144,13 @@
       </label>
     {/if}
   {/if}
-  <button class="btn" type="submit" disabled={busy || !canSave(draft)}>
-    {task ? "Zapisz" : "Dodaj zadanie"}
-  </button>
+  {#if !task}
+    <button class="btn" type="submit" disabled={busy || !canSave(draft)}>Dodaj zadanie</button>
+  {/if}
 </form>
 {#if task}
-  <button class="btn-danger" type="button" disabled={busy} onclick={remove}>Usuń</button>
+  {@const current = task}
+  <button class="btn-danger" type="button" onclick={() => remove(current)}>Usuń zadanie</button>
 {/if}
 
 <style>
@@ -159,9 +173,14 @@
   .tog input {
     flex: none;
     width: 20px;
+    min-height: 0;
     height: 20px;
     margin: 0;
     padding: 0;
     accent-color: var(--mine);
+  }
+
+  .edit + .btn-danger {
+    margin-top: 18px;
   }
 </style>

@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { TAB } from "../apps-script/schema.ts";
 import { addDays, today } from "../src/lib/dates.ts";
 import { connectInSettings, FakeScript, KEY_P1 } from "./fake-script.ts";
-import { openChores, openSettings, proof } from "./helpers.ts";
+import { openSettings, proof } from "./helpers.ts";
 
 const day = today();
 const tomorrow = addDays(day, 1);
@@ -50,7 +50,6 @@ async function connected(page: Page, fake: FakeScript): Promise<void> {
 /** Text, the guess line, the type chip, the person chip (none for shopping), the button. */
 const EXAMPLES: [string, string, string, string | null, string][] = [
   ["mleko", "Mleko na liście zakupów, dział Nabiał", "Zakupy", null, "Dodaj do zakupów"],
-  ["45,90 biedronka", "45,90 zł, Jedzenie, Biedronka", "Wydatek", "Ty", "Dodaj wydatek"],
   [
     "jutro 18:00 dentysta",
     "Dentysta, jutro o 18:00, w kalendarzu Dom",
@@ -58,12 +57,11 @@ const EXAMPLES: [string, string, string, string | null, string][] = [
     "Ty",
     "Dodaj wydarzenie",
   ],
-  ["co tydzień odkurzanie", "Odkurzanie, co tydzień", "Obowiązek", "Ty", "Dodaj obowiązek"],
   ["Kuba odebrać paczkę jutro", "Odebrać paczkę, jutro", "Zadanie", "Kuba", "Dodaj zadanie"],
   ["zadzwonić do mamy", "Zadzwonić do mamy, bez terminu", "Zadanie", "Ty", "Dodaj zadanie"],
 ];
 
-test("T13 AC1 jedno pole: apka zgaduje typ, osobę i termin sześciu przykładów", async ({
+test("T13 AC1 jedno pole: apka zgaduje typ, osobę i termin czterech przykładów", async ({
   page,
 }) => {
   await page.goto("./");
@@ -82,13 +80,62 @@ test("T13 AC1 jedno pole: apka zgaduje typ, osobę i termin sześciu przykładó
   await field(sheet).fill("Kuba odebrać paczkę jutro");
   await expect(guessLine(sheet).locator(".dot")).toHaveClass(/\bp2\b/);
   await closeSheet(page);
+});
 
-  await openChores(page);
-  const chores = await openQuickAdd(page);
-  await field(chores).fill("odkurzanie");
-  await pressed(typeChip(chores, "Obowiązek"));
-  await expect(guessLine(chores)).toHaveText("Odkurzanie, co tydzień");
-  await proof(page, "T13-AC1-odkurzanie-na-obowiazkach");
+test("T15 AC2 Dodaj bez Wydatku i Obowiązku: co tydzień odkurzanie to zwykłe zadanie", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const sheet = await openQuickAdd(page);
+  await field(sheet).fill("co tydzień odkurzanie");
+  await expect(sheet.getByRole("group", { name: "Typ" }).getByRole("button")).toHaveText([
+    "Zadanie",
+    "Zakupy",
+    "Wydarzenie",
+  ]);
+  await pressed(typeChip(sheet, "Zadanie"));
+  await expect(guessLine(sheet)).toHaveText("Co tydzień odkurzanie, bez terminu");
+  await expect(sheet.getByRole("button", { name: "Dodaj zadanie" })).toBeEnabled();
+  await proof(page, "T15-AC2-co-tydzien-odkurzanie-to-zadanie");
+  await field(sheet).fill("45,90 biedronka");
+  await expect(sheet).not.toContainText(/Wydatek|Obowiązek/);
+  await sheet.getByRole("button", { name: "Szczegóły" }).click();
+  await expect(sheet.getByLabel("Kwota")).toHaveCount(0);
+  await expect(sheet.getByLabel("Inna liczba dni")).toHaveCount(0);
+});
+
+test("T17 AC1 plus: klawiatura od razu, Enter dodaje, czyści pole, zostaje otwarte i mówi co dodano", async ({
+  page,
+}) => {
+  const fake = new FakeScript([]);
+  await connected(page, fake);
+  await expect(page).toHaveURL(/#\/dzis$/);
+
+  const sheet = await openQuickAdd(page);
+  await page.keyboard.type("mleko");
+  await page.keyboard.press("Enter");
+  await expect(sheet.locator(".added")).toHaveText("Dodano do zakupów: Mleko");
+  await expect(field(sheet)).toHaveValue("");
+  await expect(field(sheet)).toBeFocused();
+
+  await page.keyboard.type("Ania odebrać paczkę jutro");
+  await page.keyboard.press("Enter");
+  await expect(sheet.locator(".added")).toHaveText("Dodano zadanie: Odebrać paczkę");
+  await expect(field(sheet)).toHaveValue("");
+  await expect(sheet).toBeVisible();
+  await expect(page).toHaveURL(/#\/dzis$/);
+  await proof(page, "T17-AC1-enter-dodaje-i-zostaje");
+  await expect
+    .poll(() => fake.rows(TAB.shopping).map((row) => row.slice(1, 4)))
+    .toEqual([["Mleko", "", "Nabiał"]]);
+  await expect
+    .poll(() => fake.rows(TAB.tasks).map((row) => row.slice(1, 5)))
+    .toEqual([["Odebrać paczkę", "Ania", tomorrow, ""]]);
+
+  await closeSheet(page);
+  await expect(page.getByRole("link", { name: /^Zakupy/ }).and(page.locator(".tile"))).toHaveText(
+    /1 rzecz/,
+  );
 });
 
 test("T13 AC2 przed zapisem widać zgadywanie, przyciski je zmieniają, po zapisie rzecz jest w arkuszu", async ({
@@ -101,64 +148,41 @@ test("T13 AC2 przed zapisem widać zgadywanie, przyciski je zmieniają, po zapis
   const empty = sheet.getByRole("button", { name: "Dodaj", exact: true });
   await expect(empty).toBeDisabled();
   await expect(sheet.getByRole("group", { name: "Typ" })).toHaveCount(0);
-  await field(sheet).fill("45,90 biedronka");
+  await field(sheet).fill("zadzwonić do mamy");
   await expect(sheet.getByRole("group", { name: "Kto" }).getByRole("button")).toHaveText([
     "Ty",
     "Ania",
+    "Razem",
   ]);
   await personChip(sheet, "Ania").click();
   await expect(guessLine(sheet).locator(".dot")).toHaveClass(/\bp2\b/);
-  await proof(page, "T13-AC2-wydatek-ania");
-  await sheet.getByRole("button", { name: "Dodaj wydatek" }).click();
-  await expect(sheet).toBeHidden();
-  await expect(page).toHaveURL(/#\/budzet$/);
-  await expect
-    .poll(() => fake.rows(TAB.expenses).map((row) => row.slice(1, 7).join("|")))
-    .toEqual([`${day}|45,90|Jedzenie|Biedronka|Ania|Mateusz`]);
+  await proof(page, "T13-AC2-zadanie-dla-ani");
+  await closeSheet(page);
 
   sheet = await openQuickAdd(page);
   await field(sheet).fill("mleko");
   await expect(sheet.getByRole("group", { name: "Kto" })).toHaveCount(0);
   await sheet.getByRole("button", { name: "Dodaj do zakupów" }).click();
-  await expect(sheet).toBeHidden();
-  await expect(page).toHaveURL(/#\/zakupy$/);
-  await expect(page.getByRole("main")).toContainText("Mleko");
+  await expect(sheet.locator(".added")).toHaveText("Dodano do zakupów: Mleko");
   await expect
     .poll(() => fake.rows(TAB.shopping).map((row) => row.slice(1, 4)))
     .toEqual([["Mleko", "", "Nabiał"]]);
 
-  sheet = await openQuickAdd(page);
-  await field(sheet).fill("pranie");
-  await pressed(typeChip(sheet, "Zadanie"));
-  await typeChip(sheet, "Obowiązek").click();
-  await expect(guessLine(sheet)).toHaveText("Pranie, co tydzień");
-  await proof(page, "T13-AC2-typ-zmieniony-na-obowiazek");
-  await sheet.getByRole("button", { name: "Dodaj obowiązek" }).click();
-  await expect(sheet).toBeHidden();
-  await expect(page).toHaveURL(/#\/obowiazki$/);
-  await expect
-    .poll(() => fake.rows(TAB.chores).map((row) => [row[1], String(row[2]), row[5]]))
-    .toEqual([["Pranie", "7", "Mateusz"]]);
-
-  sheet = await openQuickAdd(page);
   await field(sheet).fill("Ania odebrać paczkę jutro");
   await pressed(personChip(sheet, "Ania"));
   await sheet.getByRole("button", { name: "Dodaj zadanie" }).click();
-  await expect(sheet).toBeHidden();
-  await expect(page).toHaveURL(/#\/zadania$/);
-  await expect(page.getByRole("main")).toContainText("Odebrać paczkę");
+  await expect(sheet.locator(".added")).toHaveText("Dodano zadanie: Odebrać paczkę");
   await expect
     .poll(() => fake.rows(TAB.tasks).map((row) => row.slice(1, 5)))
     .toEqual([["Odebrać paczkę", "Ania", tomorrow, ""]]);
 
-  sheet = await openQuickAdd(page);
   await field(sheet).fill("kino jutro 19:00");
   await personChip(sheet, "Razem").click();
   await expect(guessLine(sheet).locator(".dot")).toHaveClass(/\bboth\b/);
   await expect(guessLine(sheet)).toHaveText("Kino, jutro o 19:00, w kalendarzu Dom");
   await sheet.getByRole("button", { name: "Dodaj wydarzenie" }).click();
-  await expect(sheet).toBeHidden();
-  await expect(page).toHaveURL(/#\/kalendarz$/);
+  await expect(sheet.locator(".added")).toHaveText("Dodano do kalendarza: Kino");
+  await expect(page).toHaveURL(/#\/dzis$/);
   await expect
     .poll(() =>
       fake
@@ -189,14 +213,6 @@ test("T13 AC3 Szczegóły otwierają pełny formularz z wpisanymi polami, bez os
   await proof(page, "T13-AC3-szczegoly-zadania");
   await closeSheet(page);
 
-  sheet = await details(page, "45,90 biedronka");
-  await expect(sheet.getByLabel("Kwota")).toHaveValue("45,90");
-  await pressed(sheet.getByRole("button", { name: "Jedzenie" }));
-  await expect(sheet.getByLabel(/Na co/)).toHaveValue("Biedronka");
-  await pressed(sheet.getByRole("button", { name: "Ola", exact: true }));
-  await proof(page, "T13-AC3-szczegoly-wydatku");
-  await closeSheet(page);
-
   sheet = await details(page, "jutro 18:00 dentysta");
   await expect(sheet.getByLabel("Nazwa wydarzenia")).toHaveValue("Dentysta");
   await pressed(sheet.getByRole("group", { name: "Dzień" }).getByRole("button", { name: "Jutro" }));
@@ -207,11 +223,6 @@ test("T13 AC3 Szczegóły otwierają pełny formularz z wpisanymi polami, bez os
   sheet = await details(page, "mleko");
   await expect(sheet.getByLabel("Co kupić?")).toHaveValue("Mleko");
   await expect(sheet.getByLabel("Dział")).toHaveValue("Nabiał");
-  await closeSheet(page);
-
-  sheet = await details(page, "co tydzień odkurzanie");
-  await expect(sheet.getByLabel("Nazwa")).toHaveValue("Odkurzanie");
-  await expect(sheet.getByLabel("Inna liczba dni")).toHaveValue("7");
   await closeSheet(page);
 
   await openSettings(page);

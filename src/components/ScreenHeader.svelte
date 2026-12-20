@@ -1,18 +1,31 @@
 <script lang="ts">
-  import type { Snapshot } from "../lib/types.ts";
+  import type { Snippet } from "svelte";
 
   let {
     sub,
     title,
     hidden = false,
-  }: { sub: string; title: string; hidden?: boolean; snapshot: Snapshot } = $props();
+    children,
+  }: { sub: string; title: string; hidden?: boolean; children?: Snippet } = $props();
 </script>
 
 {#if hidden}
   <h1 class="visually-hidden">{title}</h1>
 {:else}
   <header class="screen-header">
-    <h1>{title}</h1>
-    {#if sub}<p class="screen-sub">{sub}</p>{/if}
+    {#if sub}<p class="kicker">{sub}</p>{/if}
+    <div class="title-row">
+      <h1>{title}</h1>
+      {@render children?.()}
+    </div>
   </header>
 {/if}
+
+<style>
+  .title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+</style>

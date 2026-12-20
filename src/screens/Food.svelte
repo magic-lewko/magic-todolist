@@ -68,11 +68,7 @@
   });
 </script>
 
-<ScreenHeader
-  sub={whenStatus(store.s.start, store.s.length, eatDays)}
-  title="Jedzonko"
-  {snapshot}
-/>
+<ScreenHeader sub={whenStatus(store.s.start, store.s.length, eatDays)} title="Jedzonko" />
 <FoodTabs current={store.tab} onselect={(tab) => store.setTab(tab)} />
 <div class="food">
   {#if store.tab === "plan"}

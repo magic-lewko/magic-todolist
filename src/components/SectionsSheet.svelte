@@ -1,15 +1,10 @@
 <script lang="ts">
   import { app } from "../lib/app.svelte.ts";
-  import { today } from "../lib/dates.ts";
-  import { sectionCounts } from "../lib/section-counts.ts";
-  import { hashFor, SCREENS } from "../lib/tabs.ts";
-  import type { Snapshot } from "../lib/types.ts";
+  import { hashFor, MORE_SCREENS } from "../lib/tabs.ts";
   import BottomSheet from "./BottomSheet.svelte";
+  import Icon from "./Icon.svelte";
 
-  let { open, snapshot, onclose }: { open: boolean; snapshot: Snapshot; onclose: () => void } =
-    $props();
-
-  const counts = $derived(sectionCounts(snapshot, today()));
+  let { open, onclose }: { open: boolean; onclose: () => void } = $props();
 
   function settings(): void {
     onclose();
@@ -17,40 +12,61 @@
   }
 </script>
 
-<BottomSheet {open} title="Sekcje" bare {onclose}>
-  <nav class="sections" aria-label="Sekcje">
-    {#each SCREENS as screen (screen.id)}
+<BottomSheet {open} title="Więcej" {onclose}>
+  <nav class="more" aria-label="Więcej">
+    {#each MORE_SCREENS as screen (screen.id)}
       <a
         href={hashFor(screen.id)}
         aria-current={app.tab === screen.id ? "page" : undefined}
         onclick={onclose}
       >
+        <Icon name={screen.icon} />
         <span class="name">{screen.label}</span>
-        {#if counts[screen.id]}<span class="count">{counts[screen.id]}</span>{/if}
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
       </a>
     {/each}
-    <button type="button" class="settings" onclick={settings}>Ustawienia</button>
+    <button type="button" onclick={settings}>
+      <Icon name="gear" />
+      <span class="name">Ustawienia</span>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+    </button>
   </nav>
 </BottomSheet>
 
 <style>
-  .sections {
+  .more {
     display: flex;
     flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--surface-2);
   }
 
-  a {
+  a,
+  button {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    padding: 7px 0;
+    align-items: center;
+    gap: 14px;
+    min-height: 54px;
+    padding: 0 16px;
+    border: 0;
+    background: none;
     color: var(--ink);
+    font: 600 16px var(--ui);
+    text-align: left;
     text-decoration: none;
-    font: 600 22px/1.25 var(--title);
-    letter-spacing: -0.01em;
   }
 
-  a[aria-current="page"] .name::after {
+  a + a,
+  a + button {
+    border-top: 1px solid var(--line);
+  }
+
+  .name {
+    flex: 1;
+  }
+
+  [aria-current="page"] .name::after {
     content: "";
     display: inline-block;
     width: 7px;
@@ -61,20 +77,7 @@
     vertical-align: middle;
   }
 
-  .count {
-    font: 400 14px var(--ui);
-    color: var(--ink-3);
-  }
-
-  .settings {
-    margin-top: 12px;
-    padding: 14px 0 7px;
-    border: 0;
-    border-top: 1px solid var(--line);
-    background: transparent;
+  .more :global(.icon) {
     color: var(--ink-2);
-    font: 400 15px var(--ui);
-    letter-spacing: -0.01em;
-    text-align: left;
   }
 </style>

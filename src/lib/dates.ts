@@ -48,6 +48,27 @@ const MONTHS = [
   "grudnia",
 ];
 
+const SHORT_MONTHS = [
+  "sty",
+  "lut",
+  "mar",
+  "kwi",
+  "maj",
+  "cze",
+  "lip",
+  "sie",
+  "wrz",
+  "paź",
+  "lis",
+  "gru",
+];
+
+/** "8 gru": a date in a narrow column next to a list row. */
+export function shortDate(date: IsoDate): string {
+  const value = parse(date);
+  return `${value.getDate()} ${SHORT_MONTHS[value.getMonth()]}`;
+}
+
 /** "Wtorek, 8 grudnia" */
 export function longDate(date: IsoDate): string {
   const value = parse(date);

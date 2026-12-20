@@ -4,8 +4,8 @@
   import { calendarView } from "../lib/calendar-view.svelte.ts";
   import { localDateTime, today } from "../lib/dates.ts";
   import { chosenDate, startDay } from "../lib/event-form.ts";
-  import { describe, eventOf, problemOf } from "../lib/guess-items.ts";
-  import { addChange, SCREEN_OF } from "../lib/guess-save.ts";
+  import { addedLine, describe, eventOf, problemOf } from "../lib/guess-items.ts";
+  import { addChange } from "../lib/guess-save.ts";
   import {
     ACTION,
     ADD_TYPES,
@@ -19,11 +19,9 @@
     type GuessContext,
   } from "../lib/guess.ts";
   import { perform, rowId, stamp } from "../lib/session.ts";
-  import { hashFor } from "../lib/tabs.ts";
   import type { Snapshot } from "../lib/types.ts";
 
-  let { snapshot, hint, onDone }: { snapshot: Snapshot; hint: AddType; onDone: () => void } =
-    $props();
+  let { snapshot, hint }: { snapshot: Snapshot; hint: AddType } = $props();
 
   const day = today();
   const clock = localDateTime(new Date()).slice(11);
@@ -33,6 +31,8 @@
   let text = $state("");
   let choice = $state<Choice>({});
   let busy = $state(false);
+  let added = $state("");
+  let field: HTMLInputElement;
 
   const context: GuessContext = $derived({
     today: day,
@@ -53,14 +53,16 @@
     if (input.closest("dialog")?.open) input.focus();
   }
 
+  /** Adds and stays open with an empty field for the next thing; the screen stays (T17). */
   async function add(current: Guess): Promise<void> {
     busy = true;
     try {
       await perform(addChange(current, context, { row: rowId, stamp: stamp(), now: new Date() }));
       if (current.type === "event") calendarView.day = eventOf(current, context).date;
-      onDone();
-      const screen = SCREEN_OF[current.type];
-      if (app.tab !== screen) location.hash = hashFor(screen);
+      added = addedLine(current);
+      text = "";
+      choice = {};
+      field.focus();
     } finally {
       busy = false;
     }
@@ -81,6 +83,7 @@
 <form onsubmit={submit}>
   <input
     class="smart"
+    bind:this={field}
     bind:value={text}
     placeholder="Co dodać?"
     aria-label="Co dodać?"
@@ -94,9 +97,15 @@
       {item ? describe(item, context) : "Wpisz po swojemu. Apka zgadnie, gdzie to trafi."}
     </span>
   </p>
+  {#if added && !item}
+    <p class="added">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+      <span>{added}</span>
+    </p>
+  {/if}
   {#if item}
     {@const current = item}
-    <div class="chips" role="group" aria-label="Typ">
+    <div class="seg" role="group" aria-label="Typ">
       {#each ADD_TYPES as option (option.type)}
         <button
           type="button"
@@ -108,7 +117,7 @@
       {/each}
     </div>
     {#if people.length > 0}
-      <div class="chips" role="group" aria-label="Kto">
+      <div class="seg" role="group" aria-label="Kto">
         {#each people as option (option.who)}
           <button
             type="button"
@@ -134,7 +143,7 @@
     border: 0;
     border-radius: 0;
     background: transparent;
-    font: 600 27px/1.2 var(--title);
+    font: 650 26px/1.2 var(--title);
     letter-spacing: -0.015em;
     caret-color: var(--p1);
   }
@@ -148,18 +157,17 @@
   }
 
   .guess {
-    display: grid;
-    grid-template-columns: 8px 1fr;
-    column-gap: 10px;
+    display: flex;
+    gap: 10px;
     min-height: 44px;
-    margin: 0 0 16px;
+    margin: 0 0 12px;
     color: var(--ink-2);
     font-size: 15px;
     line-height: 1.4;
   }
 
   .dot {
-    display: inline-block;
+    flex: none;
     width: 8px;
     height: 8px;
     margin-top: 0.5em;
@@ -176,59 +184,59 @@
   }
 
   .guess.empty .dot {
-    visibility: hidden;
+    display: none;
   }
 
-  .chips {
+  .added {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 10px;
+    align-items: center;
+    gap: 8px;
+    margin: -4px 0 12px;
+    color: var(--ink);
+    font-size: 14.5px;
+    font-weight: 600;
   }
 
-  .chips button {
-    padding: 5px 12px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: transparent;
-    color: var(--ink-2);
-    font-size: 14px;
+  .added svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
-  .chips button[aria-pressed="true"] {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
+  .seg {
+    margin-bottom: 8px;
   }
 
   .go {
     width: 100%;
-    height: 50px;
+    min-height: 50px;
     margin-top: 10px;
     border: 0;
-    border-radius: 25px;
+    border-radius: var(--radius);
     background: var(--accent);
     color: var(--on-accent);
-    font-weight: 600;
+    font-weight: 650;
     font-size: 16px;
   }
 
   .go:disabled {
-    opacity: 0.4;
+    opacity: 0.35;
     cursor: default;
   }
 
   .more {
     display: block;
     min-height: 44px;
-    margin: 6px auto 0;
+    margin: 4px auto 0;
     padding: 0 12px;
     border: 0;
     background: transparent;
     color: var(--ink-2);
-    font-size: 15px;
-    text-decoration: underline;
-    text-decoration-color: var(--line);
-    text-underline-offset: 3px;
+    font: 600 15px var(--ui);
   }
 </style>

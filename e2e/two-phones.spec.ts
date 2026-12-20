@@ -1,14 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { TAB } from "../apps-script/schema.ts";
 import { comeBackToApp, connectInSettings, FakeScript, KEY_P1, KEY_P2 } from "./fake-script.ts";
-import {
-  openAddForm,
-  openChores,
-  openSection,
-  openSettings,
-  proof,
-  waitForServiceWorker,
-} from "./helpers.ts";
+import { openAddForm, openSection, openSettings, proof, waitForServiceWorker } from "./helpers.ts";
 
 /** A second phone: its own browser storage, the same sheet. */
 async function secondPhone(browser: Browser): Promise<Page> {
@@ -87,7 +80,7 @@ test("AC10 AC11 dwa telefony: status Mateusza i tryb „Tylko ja” trafiają do
   await ania.context().close();
 });
 
-test("AC12 bez zasięgu: zakup i obowiązek czekają w telefonie, idą po powrocie sieci, Ania je widzi", async ({
+test("AC12 bez zasięgu: zakup i zadanie czekają w telefonie, idą po powrocie sieci, Ania je widzi", async ({
   page,
   context,
   browser,
@@ -103,10 +96,10 @@ test("AC12 bez zasięgu: zakup i obowiązek czekają w telefonie, idą po powroc
   await product.fill("kawa");
   await product.press("Enter");
   await expect(page.getByRole("checkbox", { name: "Kawa" })).toBeVisible();
-  await openChores(page);
+  await openSection(page, "Zadania");
   const sheet = await openAddForm(page);
-  await sheet.getByLabel("Nazwa").fill("Umyć okna");
-  await sheet.getByRole("button", { name: "Dodaj obowiązek" }).click();
+  await sheet.getByLabel("Co trzeba zrobić?").fill("Umyć okna");
+  await sheet.getByRole("button", { name: "Dodaj zadanie" }).click();
   await expect(page.getByRole("status")).toContainText("2 zmiany czekają");
   await proof(page, "AC12-bez-sieci-czeka");
   expect(fake.rows(TAB.shopping)).toEqual([]);
@@ -118,13 +111,13 @@ test("AC12 bez zasięgu: zakup i obowiązek czekają w telefonie, idą po powroc
   await expect
     .poll(() => fake.rows(TAB.shopping).map((row) => [row[1], row[3], row[5]]))
     .toEqual([["Kawa", "Spiżarnia", "Mateusz"]]);
-  await expect.poll(() => fake.rows(TAB.chores).map((row) => row[1])).toEqual(["Umyć okna"]);
+  await expect.poll(() => fake.rows(TAB.tasks).map((row) => row[1])).toEqual(["Umyć okna"]);
   await expect(page.getByRole("status").filter({ hasText: "czeka" })).toHaveCount(0);
 
   await comeBackToApp(ania);
   await openSection(ania, "Zakupy");
   await expect(ania.getByRole("checkbox", { name: "Kawa" })).toBeVisible();
-  await openChores(ania);
+  await openSection(ania, "Zadania");
   await expect(ania.getByRole("button", { name: "Umyć okna", exact: true })).toBeVisible();
   await proof(ania, "AC12-ania-widzi-zmiany");
   await ania.context().close();

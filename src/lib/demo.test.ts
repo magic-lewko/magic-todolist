@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { KeyValueStore } from "./backend.ts";
 import { DEMO_KEY, DEMO_SCHEMA, DemoBackend } from "./demo-backend.ts";
 import { demoSnapshot } from "./demo-data.ts";
-import { choresDueBy, eventsOn, itemsToBuy, openTasks, tasksDueBy } from "./summary.ts";
+import { eventsOn, itemsToBuy, openTasks, tasksDueBy } from "./summary.ts";
 
 function memoryStore(): KeyValueStore & { data: Map<string, unknown> } {
   const data = new Map<string, unknown>();
@@ -26,7 +26,6 @@ describe("demo data", () => {
     expect(tasksDueBy(snapshot, day)).toBe(3);
     expect(openTasks(snapshot)).toBe(9);
     expect(itemsToBuy(snapshot)).toBe(7);
-    expect(choresDueBy(snapshot, day)).toBe(2);
     expect(eventsOn(snapshot, day)).toBe(5);
   });
 

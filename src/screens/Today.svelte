@@ -2,7 +2,9 @@
   import TodayRow from "../components/TodayRow.svelte";
   import { app } from "../lib/app.svelte.ts";
   import { longDate, today } from "../lib/dates.ts";
-  import { shopAndBudget, todayRows } from "../lib/day-view.ts";
+  import { todayRows } from "../lib/day-view.ts";
+  import { shopSubtitle } from "../lib/shop.ts";
+  import { itemsToBuy } from "../lib/summary.ts";
   import { hashFor } from "../lib/tabs.ts";
   import { todaySentences } from "../lib/today-text.ts";
   import type { Snapshot } from "../lib/types.ts";
@@ -24,77 +26,90 @@
   const day = $derived(today(now));
   const say = $derived(todaySentences(snapshot, now));
   const rows = $derived(todayRows(snapshot, day));
-  const quiet = $derived(shopAndBudget(snapshot, day));
+  const toBuy = $derived(itemsToBuy(snapshot));
 </script>
 
-<h1 class="visually-hidden">Dziś</h1>
-<p class="date">{longDate(day)}</p>
-<button
-  type="button"
-  class="say me"
-  aria-label="{say.me} Zmień status"
-  onclick={() => (app.sheet = { kind: "status" })}
->
-  <i class="dot mine" aria-hidden="true"></i><span>{say.me}</span>
-</button>
-{#if say.other}
-  <p class="say other"><i class="dot other" aria-hidden="true"></i><span>{say.other}</span></p>
-{/if}
-{#if say.together}
-  <p class="say other"><i class="dot both" aria-hidden="true"></i><span>{say.together}</span></p>
-{/if}
+<header class="screen-header">
+  <p class="kicker">{longDate(day)}</p>
+  <h1>Dziś</h1>
+</header>
 
-<p class="label" id="today-list">Do zrobienia dziś</p>
+<div class="now">
+  <button
+    type="button"
+    class="say me"
+    aria-label="{say.me} Zmień status"
+    onclick={() => (app.sheet = { kind: "status" })}
+  >
+    <i class="dot mine" aria-hidden="true"></i><span>{say.me}</span>
+    <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+  </button>
+  {#if say.other}
+    <p class="say other"><i class="dot other" aria-hidden="true"></i><span>{say.other}</span></p>
+  {/if}
+  {#if say.together}
+    <p class="say other"><i class="dot both" aria-hidden="true"></i><span>{say.together}</span></p>
+  {/if}
+</div>
+
+<div class="sec">
+  <h2 id="today-list">Do zrobienia</h2>
+  <span class="count">{rows.length}</span>
+</div>
 {#if rows.length === 0}
-  <p class="empty">Na dziś nic do zrobienia.</p>
+  <p class="empty-note">Na dziś nic do zrobienia.</p>
 {:else}
   <ul class="list" aria-labelledby="today-list">
-    {#each rows as row (`${row.kind}-${row.id}`)}
-      <TodayRow {row} {snapshot} {day} />
+    {#each rows as row (row.id)}
+      <TodayRow {row} />
     {/each}
   </ul>
 {/if}
 
-<p class="quiet">
-  {#each quiet as part, index (index)}{#if part.tab}<a href={hashFor(part.tab)}>
-        {part.text}
-      </a>{:else}{part.text}{/if}{/each}
-</p>
+<a class="tile shop" href={hashFor("zakupy")}>
+  <span>
+    <small>Zakupy</small>
+    <b>{toBuy === 0 ? "Lista jest pusta" : shopSubtitle(toBuy)}</b>
+  </span>
+  <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+</a>
 
 <style>
-  .date {
-    margin: 0 0 14px;
-    color: var(--ink-3);
-    font-size: 14px;
+  .now {
+    display: grid;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    background: var(--surface-2);
   }
 
   .say {
     display: grid;
     grid-template-columns: 8px 1fr;
     column-gap: 12px;
-    margin: 0 0 8px;
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 15px;
+    line-height: 1.4;
   }
 
   .say .dot {
-    margin-top: 0.62em;
+    margin-top: 0.55em;
   }
 
   .say.me {
+    grid-template-columns: 8px 1fr 16px;
     width: 100%;
-    margin-bottom: 14px;
     padding: 0;
     border: 0;
     background: none;
     color: var(--ink);
-    font: 600 24px/1.22 var(--title);
-    letter-spacing: -0.015em;
+    font: 650 17px/1.35 var(--title);
     text-align: left;
   }
 
-  .say.other {
-    color: var(--ink-2);
-    font-size: 16px;
-    line-height: 1.4;
+  .say.me .chev {
+    margin-top: 0.2em;
   }
 
   .dot {
@@ -116,39 +131,18 @@
     background: var(--both);
   }
 
-  .label {
-    margin: 24px 0 2px;
+  .shop {
+    margin-top: 26px;
+  }
+
+  .shop small {
+    display: block;
     color: var(--ink-3);
     font-size: 13px;
     font-weight: 600;
   }
 
-  .list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .empty {
-    margin: 0;
-    padding: 8px 0;
-    color: var(--ink-3);
-    font-size: 16px;
-    line-height: 1.35;
-  }
-
-  .quiet {
-    margin: 18px 0 0;
-    color: var(--ink-3);
-    font-size: 15px;
-    line-height: 1.5;
-  }
-
-  .quiet a {
-    color: var(--ink);
-    text-decoration: underline;
-    text-decoration-color: var(--line);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
+  .shop b {
+    font: 700 18px/1.3 var(--title);
   }
 </style>

@@ -1,68 +1,77 @@
 <script lang="ts">
   import { app } from "../lib/app.svelte.ts";
-  import { hasAddButton, screenLabel } from "../lib/tabs.ts";
-  import type { Snapshot } from "../lib/types.ts";
+  import { BAR_SCREENS, hasAddButton, hashFor, isMoreScreen } from "../lib/tabs.ts";
   import AddButton from "./AddButton.svelte";
+  import Icon from "./Icon.svelte";
   import SectionsSheet from "./SectionsSheet.svelte";
-
-  let { snapshot }: { snapshot: Snapshot } = $props();
+  import UndoBar from "./UndoBar.svelte";
 
   let open = $state(false);
 </script>
 
-<nav class="bar" aria-label="Sekcje aplikacji">
+<nav class="tabbar" aria-label="Sekcje aplikacji">
+  {#each BAR_SCREENS as screen (screen.id)}
+    <a href={hashFor(screen.id)} aria-current={app.tab === screen.id ? "page" : undefined}>
+      <Icon name={screen.icon} />
+      <span>{screen.label}</span>
+    </a>
+  {/each}
   <button
     type="button"
-    class="where"
     aria-haspopup="dialog"
     aria-expanded={open}
+    aria-current={isMoreScreen(app.tab) ? "page" : undefined}
     onclick={() => (open = true)}
   >
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M2 5h12M2 11h8" />
-    </svg>
-    {screenLabel(app.tab)}
+    <Icon name="more" />
+    <span>Więcej</span>
   </button>
-  {#if hasAddButton(app.tab)}<AddButton />{/if}
 </nav>
-<SectionsSheet {open} {snapshot} onclose={() => (open = false)} />
+{#if hasAddButton(app.tab)}<AddButton />{/if}
+<UndoBar />
+<SectionsSheet {open} onclose={() => (open = false)} />
 
 <style>
-  .bar {
+  .tabbar {
     position: fixed;
-    left: max(20px, calc(50% - 240px + 20px));
-    right: max(20px, calc(50% - 240px + 20px));
-    bottom: max(22px, calc(env(safe-area-inset-bottom) + 8px));
+    left: 50%;
+    bottom: 0;
     z-index: 10;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    width: 100%;
+    max-width: 480px;
+    height: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+    padding: 6px 4px env(safe-area-inset-bottom);
+    border-top: 1px solid var(--line);
+    background: var(--bar);
+    transform: translateX(-50%);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  a,
+  button {
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
     align-items: center;
-    pointer-events: none;
-  }
-
-  .bar > :global(*) {
-    pointer-events: auto;
-  }
-
-  .where {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    height: 46px;
-    padding: 0 18px 0 16px;
+    justify-content: flex-start;
+    gap: 2px;
+    padding: 2px 0 0;
     border: 0;
-    border-radius: 23px;
-    background: var(--surface-2);
-    color: var(--ink);
-    font-weight: 600;
-    font-size: 15px;
+    background: none;
+    color: var(--ink-3);
+    font: 600 11px/1.2 var(--ui);
+    text-decoration: none;
+    letter-spacing: 0.01em;
   }
 
-  svg {
-    display: block;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
+  [aria-current="page"] {
+    color: var(--ink);
+  }
+
+  .tabbar :global(.icon) {
+    width: 24px;
+    height: 24px;
   }
 </style>

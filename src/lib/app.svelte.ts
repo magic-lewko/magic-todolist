@@ -1,4 +1,5 @@
 import type { AddType, Guess } from "./guess.ts";
+import { isConnectLink } from "./connection.ts";
 import type { Problem } from "./sheet-sync.ts";
 import { hashFor, tabFromHash, type TabId } from "./tabs.ts";
 import type { Snapshot } from "./types.ts";
@@ -13,10 +14,14 @@ export type OpenSheet =
   | { kind: "add"; type: AddType; full?: boolean; draft?: Guess }
   | { kind: "task"; id: string }
   | { kind: "shop"; id: string }
-  | { kind: "chore"; id: string }
-  | { kind: "expense"; id: string }
-  | { kind: "budget" }
   | { kind: "status" };
+
+/** The bar "Cofnij" after a tick or a delete (T17): its text and what the button does. */
+export interface UndoOffer {
+  id: number;
+  text: string;
+  run: () => Promise<void>;
+}
 
 class AppState {
   tab = $state<TabId>(tabFromHash(location.hash));
@@ -30,17 +35,29 @@ class AppState {
   notice = $state<string | null>(null);
   settingsOpen = $state(false);
   sheet = $state<OpenSheet | null>(null);
+  undo = $state<UndoOffer | null>(null);
   connecting = $state(false);
   connectMessage = $state<string | null>(null);
 }
 
 export const app = new AppState();
 
+/**
+ * An empty, old or unknown address shows the screen it opens: "#/budzet" becomes "#/dzis".
+ * A connect link stays for watchForLinks, which takes the key out itself.
+ */
+function settleHash(): void {
+  const hash = location.hash;
+  if (isConnectLink(hash) || hash.startsWith(hashFor(app.tab))) return;
+  history.replaceState(null, "", hashFor(app.tab));
+}
+
 export function startRouting(): void {
-  if (!location.hash) history.replaceState(null, "", hashFor(app.tab));
+  settleHash();
   window.addEventListener("hashchange", () => {
     app.tab = tabFromHash(location.hash);
     app.sheet = null;
+    settleHash();
   });
   window.addEventListener("online", () => (app.online = true));
   window.addEventListener("offline", () => (app.online = false));

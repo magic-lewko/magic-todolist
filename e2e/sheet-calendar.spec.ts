@@ -7,9 +7,10 @@ import {
   connectInSettings,
   FakeScript,
   KEY_P1,
+  KEY_P2,
   PARTNER_EMAIL,
 } from "./fake-script.ts";
-import { openAddForm, openSection, proof } from "./helpers.ts";
+import { openAddForm, openQuickAdd, openSection, proof } from "./helpers.ts";
 
 const day = today();
 const tomorrow = addDays(day, 1);
@@ -42,11 +43,7 @@ test("AC3 AC4 AC8 z arkuszem: zadanie z godziną ma wydarzenie w „Dom”, któ
   await expect(byHand).toHaveText([/Fryzjer.*Salon, Ania/]);
   await proof(page, "AC8-wpisane-recznie-przez-Anie");
 
-  await page
-    .getByRole("navigation", { name: "Sekcje aplikacji" })
-    .getByRole("button", { name: "Dodaj", exact: true })
-    .click();
-  const sheet = page.getByRole("dialog", { name: "Dodaj", exact: true });
+  const sheet = await openQuickAdd(page);
   await sheet.getByRole("textbox", { name: "Co dodać?" }).fill("Odebrać garnitur");
   await sheet.getByRole("group", { name: "Typ" }).getByRole("button", { name: "Zadanie" }).click();
   await sheet.getByRole("button", { name: "Szczegóły" }).click();
@@ -70,16 +67,15 @@ test("AC3 AC4 AC8 z arkuszem: zadanie z godziną ma wydarzenie w „Dom”, któ
   const edit = page.getByRole("dialog", { name: "Zadanie" });
   await edit.getByLabel("Co trzeba zrobić?").fill("Odebrać garnitur z pralni");
   await edit.getByLabel("Godzina").selectOption("11:30");
-  await edit.getByRole("button", { name: "Zapisz" }).click();
+  await page.keyboard.press("Escape");
   await expect(edit).toBeHidden();
   await expect
     .poll(() => taskEvents(fake))
     .toEqual([["Odebrać garnitur z pralni", tomorrow, "11:30", "12:30", "7"]]);
   await proof(page, "AC4-zadanie-poprawione-w-kalendarzu");
 
-  page.once("dialog", (question) => void question.accept());
   await page.getByRole("button", { name: "Odebrać garnitur z pralni", exact: true }).click();
-  await edit.getByRole("button", { name: "Usuń" }).click();
+  await edit.getByRole("button", { name: "Usuń zadanie" }).click();
   await expect(edit).toBeHidden();
   await expect.poll(() => fake.rows(TAB.tasks)).toEqual([]);
   await expect.poll(() => taskEvents(fake)).toEqual([]);
@@ -133,24 +129,40 @@ test("AC9 z arkuszem: wydarzenie z telefonu trafia do „Dom” z osobą i kolor
   await proof(page, "AC9-wydarzenie-w-kalendarzu-dom");
 });
 
-test("AC6 AC7 z arkuszem: obowiązek dodany i zrobiony, termin i kolej w arkuszu", async ({
+test("T17 AC3 z arkuszem: Cofnij po usunięciu przywraca wiersz i wydarzenie w „Dom”, Ania je widzi", async ({
   page,
+  browser,
 }) => {
   const fake = new FakeScript([]);
-  await connect(page, fake, "obowiazki");
+  await connect(page, fake, "zadania");
   const sheet = await openAddForm(page);
-  await sheet.getByLabel("Nazwa").fill("Umyć okna");
-  await sheet.getByRole("button", { name: "Co 2 tygodnie" }).click();
-  await sheet.getByRole("button", { name: "Dodaj obowiązek" }).click();
-  await expect(sheet).toBeHidden();
-  const choreRows = () => fake.rows(TAB.chores).map((row) => row.slice(1).map(String));
-  await expect.poll(choreRows).toEqual([["Umyć okna", "14", "", "", "Mateusz", ""]]);
+  await sheet.getByLabel("Co trzeba zrobić?").fill("Odebrać garnitur");
+  await sheet.getByRole("group", { name: "Kiedy" }).getByRole("button", { name: "Jutro" }).click();
+  await sheet.getByLabel("Godzina").selectOption("09:00");
+  await sheet.getByRole("button", { name: "Dodaj zadanie" }).click();
+  const titles = () => fake.rows(TAB.tasks).map((row) => row[1]);
+  const event = [["Odebrać garnitur", tomorrow, "09:00", "10:00", "7"]];
+  await expect.poll(() => taskEvents(fake)).toEqual(event);
 
-  await page.getByRole("button", { name: "Zrobione: Umyć okna" }).click();
-  await expect(page.getByRole("main").getByRole("listitem")).toContainText("kolej: Ania");
-  await expect
-    .poll(choreRows)
-    .toEqual([["Umyć okna", "14", day, "Mateusz", "Ania", addDays(day, 14)]]);
-  expect(fake.rows(TAB.history).map((entry) => entry[2])).toHaveLength(2);
-  await proof(page, "AC6-arkusz-obowiazek-zrobiony");
+  await page.getByRole("button", { name: "Odebrać garnitur", exact: true }).click();
+  await page.getByRole("button", { name: "Usuń zadanie" }).click();
+  await expect.poll(titles).toEqual([]);
+  await expect.poll(() => taskEvents(fake)).toEqual([]);
+  await page.locator(".undo").getByRole("button", { name: "Cofnij" }).click();
+  await expect.poll(titles).toEqual(["Odebrać garnitur"]);
+  await expect.poll(() => taskEvents(fake)).toEqual(event);
+  await expect(page.getByRole("button", { name: "Odebrać garnitur", exact: true })).toBeVisible();
+
+  const context = await browser.newContext();
+  const ania = await context.newPage();
+  await fake.install(context);
+  await ania.goto("./#/zadania");
+  await connectInSettings(ania, KEY_P2);
+  await ania
+    .getByRole("dialog", { name: "Ustawienia" })
+    .getByRole("button", { name: "Zamknij" })
+    .click();
+  await expect(ania.getByRole("button", { name: "Odebrać garnitur", exact: true })).toBeVisible();
+  await proof(ania, "T17-AC3-cofniete-u-ani");
+  await context.close();
 });

@@ -32,34 +32,38 @@ export function workerVersion(page: Page): Promise<string> {
   );
 }
 
-/** The sections list behind the button with the screen name at the bottom (T11). */
-export async function openSections(page: Page): Promise<void> {
-  await page
-    .getByRole("navigation", { name: "Sekcje aplikacji" })
-    .getByRole("button")
-    .first()
-    .click();
+const BAR_LABELS = ["Dziś", "Zadania", "Zakupy", "Kalendarz"];
+
+/** The tab bar at the bottom (T16): four screens and "Więcej". */
+export function tabBar(page: Page): Locator {
+  return page.getByRole("navigation", { name: "Sekcje aplikacji" });
 }
 
-/** Opens a screen from the sections list, e.g. openSection(page, "Zakupy"). */
+/** Opens the "Więcej" sheet with Trening, Jedzonko and Ustawienia. */
+export async function openMore(page: Page): Promise<Locator> {
+  await tabBar(page).getByRole("button", { name: "Więcej" }).click();
+  return page.getByRole("navigation", { name: "Więcej", exact: true });
+}
+
+/** Opens a screen from the tab bar or from "Więcej", e.g. openSection(page, "Trening"). */
 export async function openSection(page: Page, label: string): Promise<void> {
-  await openSections(page);
-  await page
-    .getByRole("navigation", { name: "Sekcje", exact: true })
-    .getByRole("link", { name: new RegExp(`^${label}`) })
-    .click();
+  if (BAR_LABELS.includes(label)) {
+    await tabBar(page).getByRole("link", { name: label, exact: true }).click();
+    return;
+  }
+  const more = await openMore(page);
+  await more.getByRole("link", { name: label, exact: true }).click();
 }
 
 export async function openSettings(page: Page): Promise<void> {
-  await openSections(page);
-  await page
-    .getByRole("navigation", { name: "Sekcje", exact: true })
-    .getByRole("button", { name: "Ustawienia", exact: true })
-    .click();
+  const more = await openMore(page);
+  await more.getByRole("button", { name: "Ustawienia", exact: true }).click();
 }
 
-export async function openChores(page: Page): Promise<void> {
-  await openSection(page, "Obowiązki");
+/** The plus above the tab bar: one field that guesses the type (T13, T17). */
+export async function openQuickAdd(page: Page): Promise<Locator> {
+  await page.getByRole("button", { name: "Dodaj", exact: true }).click();
+  return page.getByRole("dialog", { name: "Dodaj", exact: true });
 }
 
 /**
@@ -67,11 +71,7 @@ export async function openChores(page: Page): Promise<void> {
  * screen's type. Returns the open sheet.
  */
 export async function openAddForm(page: Page): Promise<Locator> {
-  await page
-    .getByRole("navigation", { name: "Sekcje aplikacji" })
-    .getByRole("button", { name: "Dodaj", exact: true })
-    .click();
-  const sheet = page.getByRole("dialog", { name: "Dodaj", exact: true });
+  const sheet = await openQuickAdd(page);
   await sheet.getByRole("button", { name: "Szczegóły" }).click();
   return sheet;
 }

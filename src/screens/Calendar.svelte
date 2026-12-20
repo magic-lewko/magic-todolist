@@ -45,7 +45,7 @@
   });
 </script>
 
-<ScreenHeader sub={monthTitle(selected)} title="Kalendarz" {snapshot} />
+<ScreenHeader sub={monthTitle(selected)} title="Kalendarz" />
 <WeekStrip
   {selected}
   today={current}

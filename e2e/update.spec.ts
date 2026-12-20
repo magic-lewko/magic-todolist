@@ -9,7 +9,7 @@ const NEW_VERSION = "e2e000000002";
 test("AC4 nowa wersja: stara działa dalej, pasek „Odśwież” wczytuje nową", async ({ page }) => {
   const original = readFileSync(SW_FILE, "utf8");
   try {
-    await page.goto("./#/obowiazki");
+    await page.goto("./#/zakupy");
     await waitForServiceWorker(page);
     const oldVersion = await workerVersion(page);
 
@@ -23,7 +23,7 @@ test("AC4 nowa wersja: stara działa dalej, pasek „Odśwież” wczytuje nową
     });
 
     await expect(page.getByText("Jest nowa wersja aplikacji.")).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Obowiązki");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Zakupy");
     expect(await workerVersion(page)).toBe(oldVersion);
     await proof(page, "AC4-pasek-nowej-wersji");
 
@@ -31,7 +31,7 @@ test("AC4 nowa wersja: stara działa dalej, pasek „Odśwież” wczytuje nową
     await page.getByRole("button", { name: "Odśwież" }).click();
     await reloaded;
     await expect(page.getByText("Jest nowa wersja aplikacji.")).toBeHidden();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Obowiązki");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Zakupy");
     await expect.poll(() => workerVersion(page)).toBe(NEW_VERSION);
     await proof(page, "AC4-po-odswiezeniu");
   } finally {

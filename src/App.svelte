@@ -5,9 +5,7 @@
   import SyncBar from "./components/SyncBar.svelte";
   import UpdateBar from "./components/UpdateBar.svelte";
   import { app } from "./lib/app.svelte.ts";
-  import Budget from "./screens/Budget.svelte";
   import Calendar from "./screens/Calendar.svelte";
-  import Chores from "./screens/Chores.svelte";
   import Food from "./screens/Food.svelte";
   import Shopping from "./screens/Shopping.svelte";
   import Tasks from "./screens/Tasks.svelte";
@@ -18,9 +16,7 @@
     dzis: Today,
     zadania: Tasks,
     zakupy: Shopping,
-    obowiazki: Chores,
     kalendarz: Calendar,
-    budzet: Budget,
     trening: Training,
     jedzonko: Food,
   };
@@ -53,7 +49,7 @@
     {/if}
   </main>
   {#if app.snapshot}
-    <BottomBar snapshot={app.snapshot} />
+    <BottomBar />
   {/if}
   <Settings />
   <Sheets />

@@ -3,12 +3,12 @@ import { updateRow } from "./actions.ts";
 import { demoSnapshot } from "./demo-data.ts";
 import {
   canSave,
-  deleteQuestion,
   draftFields,
   draftFromTask,
   filterChips,
   newDraft,
   newTaskValues,
+  taskMeta,
   taskView,
   TIMES,
   timeOptions,
@@ -204,7 +204,17 @@ describe("task form", () => {
     expect(change?.from).toEqual({ due: "2026-12-10", time: "09:00", inCalendar: true });
   });
 
-  it("asks before deleting with the title in Polish quotes", () => {
-    expect(deleteQuestion(task({}))).toBe("Usunąć zadanie „Naprawić kran”?");
+  it("shows the date only beyond tomorrow, the time, and red when late", () => {
+    const meta = (extra: Partial<Task>) => taskMeta(task(extra), DAY);
+    expect(meta({ due: DAY, time: null })).toEqual({ text: "", late: false });
+    expect(meta({ due: DAY, time: "09:00" })).toEqual({ text: "09:00", late: false });
+    expect(meta({ due: "2026-12-09", time: null })).toEqual({ text: "", late: false });
+    expect(meta({ due: "2026-12-21", time: "09:00" })).toEqual({
+      text: "21 gru, 09:00",
+      late: false,
+    });
+    expect(meta({ due: "2026-12-07", time: null })).toEqual({ text: "7 gru", late: true });
+    expect(meta({ due: null, time: null })).toEqual({ text: "", late: false });
+    expect(meta({ due: "2026-12-07", done: true })).toEqual({ text: "", late: false });
   });
 });

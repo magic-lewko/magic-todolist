@@ -32,7 +32,7 @@ test("AC1 połączenie: link wklejony w Ustawieniach łączy z arkuszem, klucz n
   await dialog.getByRole("button", { name: "Zamknij" }).click();
   await expect(page.getByText(DEMO_NOTE)).toBeHidden();
   await openSection(page, "Zadania");
-  await expect(page.locator(".screen-sub")).toHaveText("2 do zrobienia");
+  await expect(page.locator(".screen-header .kicker")).toHaveText("2 do zrobienia");
   await openSettings(page);
   await expect(dialog.getByText("Połączono z arkuszem jako Mateusz.")).toBeVisible();
   await dialog.getByRole("button", { name: "Zamknij" }).click();
@@ -95,7 +95,7 @@ test("AC3 odczyt: zadanie dopisane ręcznie w arkuszu pojawia się po powrocie d
   tasks?.append(taskRow("", "Kupić sól do zmywarki", "Ania"));
   await comeBackToApp(page);
   await expect(page.getByRole("checkbox", { name: "Kupić sól do zmywarki" })).toBeVisible();
-  await expect(page.locator(".screen-sub")).toHaveText("3 do zrobienia");
+  await expect(page.locator(".screen-header .kicker")).toHaveText("3 do zrobienia");
   await proof(page, "AC3-odczyt");
 });
 

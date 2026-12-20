@@ -1,7 +1,6 @@
-import { DEFAULT_BUDGET } from "./budget.ts";
 import { addDays } from "./dates.ts";
 import { DEFAULT_SECTIONS } from "./sections.ts";
-import type { CalendarEvent, Chore, Expense, IsoDate, ShopItem, Snapshot, Task } from "./types.ts";
+import type { CalendarEvent, IsoDate, ShopItem, Snapshot, Task } from "./types.ts";
 
 /** Sample household for the demo mode. Dates are relative to `day`, so the demo always looks current. */
 
@@ -64,59 +63,6 @@ function shopping(): ShopItem[] {
   ];
 }
 
-function chores(day: IsoDate): Chore[] {
-  const chore = (
-    id: string,
-    name: string,
-    everyDays: number,
-    daysAgo: number,
-    nextTurn: string,
-  ) => ({
-    id,
-    name,
-    everyDays,
-    lastDone: addDays(day, -daysAgo),
-    lastBy: nextTurn === ME ? PARTNER : ME,
-    nextTurn,
-  });
-  return [
-    chore("c-301", "Wynieść śmieci", 7, 7, ME),
-    chore("c-302", "Pranie ręczników i pościeli", 7, 6, PARTNER),
-    chore("c-303", "Odkurzanie mieszkania", 7, 5, ME),
-    chore("c-304", "Podlać kwiaty", 3, 2, ME),
-    chore("c-305", "Umyć lodówkę", 30, 36, PARTNER),
-    chore("c-306", "Wymienić filtr w dzbanku", 30, 18, ME),
-  ];
-}
-
-function expenses(day: IsoDate): Expense[] {
-  const expense = (
-    id: string,
-    daysAgo: number,
-    amount: number,
-    category: string,
-    note: string,
-    paidBy: string,
-  ): Expense => ({
-    id,
-    date: addDays(day, -daysAgo),
-    amount,
-    category,
-    note,
-    paidBy,
-    addedBy: paidBy,
-  });
-  return [
-    expense("w-401", 12, 18_450, "Jedzenie", "Zakupy na tydzień", ME),
-    expense("w-402", 9, 32_000, "Rachunki", "Prąd", PARTNER),
-    expense("w-403", 6, 12_990, "Ubrania", "Buty zimowe dla Kuby", PARTNER),
-    expense("w-404", 4, 24_000, "Transport", "Paliwo", ME),
-    expense("w-405", 2, 8_650, "Rozrywka", "Kino i popcorn", PARTNER),
-    expense("w-406", 1, 15_620, "Jedzenie", "Biedronka", ME),
-    expense("w-407", 0, 4_590, "Zdrowie", "Apteka", ME),
-  ];
-}
-
 function events(day: IsoDate): CalendarEvent[] {
   const event = (
     id: string,
@@ -161,13 +107,13 @@ export function demoSnapshot(day: IsoDate): Snapshot {
         { id: PARTNER, name: "Kuba" },
       ],
       sections: [...DEFAULT_SECTIONS],
-      budget: DEFAULT_BUDGET.map((line) => ({ ...line })),
+      budget: [],
     },
     me: ME,
     tasks: tasks(day),
     shopping: shopping(),
-    chores: chores(day),
-    expenses: expenses(day),
+    chores: [],
+    expenses: [],
     events: events(day),
     statuses: [],
     calendarReady: true,

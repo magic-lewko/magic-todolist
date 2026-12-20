@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openSection, proof } from "./helpers.ts";
+import { openSection, openSettings, proof } from "./helpers.ts";
 
 /** A time of today on this computer; the browser uses the same time zone. */
 function todayAt(hours: number, minutes: number): Date {
@@ -7,7 +7,7 @@ function todayAt(hours: number, minutes: number): Date {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes);
 }
 
-const SECTIONS = ["Zadania", "Zakupy", "Kalendarz", "Obowiązki", "Budżet", "Trening", "Jedzonko"];
+const SECTIONS = ["Zadania", "Zakupy", "Kalendarz", "Trening", "Jedzonko"];
 
 const pageColor = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
@@ -28,14 +28,14 @@ async function watchFirstTheme(page: Page): Promise<void> {
 const firstTheme = (page: Page) =>
   page.evaluate(() => (window as unknown as { firstTheme?: string }).firstTheme);
 
-/** Cards are gone: nothing on the screen draws a shadow, and nothing scrolls sideways. */
-async function expectQuiet(page: Page): Promise<void> {
-  const shadows = await page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>(".content *")]
-      .filter((element) => getComputedStyle(element).boxShadow !== "none")
-      .map((element) => element.className),
+/** Readable at a glance: list titles of at least 15 px, and nothing scrolls sideways. */
+async function expectReadable(page: Page): Promise<void> {
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>(".row .open")]
+      .filter((title) => parseFloat(getComputedStyle(title).fontSize) < 15)
+      .map((title) => title.textContent?.trim()),
   );
-  expect(shadows).toEqual([]);
+  expect(small).toEqual([]);
   const wide = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
@@ -43,22 +43,27 @@ async function expectQuiet(page: Page): Promise<void> {
 }
 
 async function proveScreens(page: Page, mode: string): Promise<void> {
-  await expectQuiet(page);
-  await proof(page, `T11-AC6-${mode}-dzis`);
+  await expectReadable(page);
+  await proof(page, `T16-${mode}-dzis`);
   for (const label of SECTIONS) {
     await openSection(page, label);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(label);
-    await expectQuiet(page);
-    await proof(page, `T11-AC6-${mode}-${label.toLowerCase()}`);
+    await expectReadable(page);
+    await proof(page, `T16-${mode}-${label.toLowerCase()}`);
   }
 }
+
+const trackColor = (page: Page, group: string) =>
+  page
+    .getByRole("group", { name: group })
+    .evaluate((element) => getComputedStyle(element).backgroundColor);
 
 test.use({ viewport: { width: 390, height: 844 } });
 
 test.describe("telefon w trybie ciemnym", () => {
   test.use({ colorScheme: "dark" });
 
-  test("T11 AC6 po ciemku: ciemny od pierwszej klatki, każdy ekran bez kart, cieni i przewijania w bok", async ({
+  test("T16 AC2 po ciemku: ciemny od pierwszej klatki, każdy ekran czytelny i bez przewijania w bok", async ({
     page,
   }) => {
     await page.clock.install({ time: todayAt(14, 20) });
@@ -66,16 +71,40 @@ test.describe("telefon w trybie ciemnym", () => {
     await page.goto("./");
     await expect(page.getByRole("button", { name: /Zmień status/ })).toBeVisible();
     expect(await firstTheme(page)).toBe("dark");
-    expect(await pageColor(page)).toBe("rgb(23, 32, 32)");
-    await proveScreens(page, "ciemny");
+    expect(await pageColor(page)).toBe("rgb(17, 17, 19)");
+    await proveScreens(page, "AC2-ciemny");
   });
 });
 
-test("T11 AC6 po jasnemu: każdy ekran bez kart, cieni i przewijania w bok", async ({ page }) => {
+test("T16 AC2 po jasnemu: każdy ekran czytelny, jeden szary przełącznik w filtrze, Dodaj i Ustawieniach", async ({
+  page,
+}) => {
   await page.clock.install({ time: todayAt(14, 20) });
   await page.goto("./");
   expect(await pageColor(page)).toBe("rgb(255, 255, 255)");
-  await proveScreens(page, "jasny");
+  await proveScreens(page, "AC2-jasny");
+
+  await openSection(page, "Zadania");
+  const track = await trackColor(page, "Pokaż zadania");
+  expect(track).toBe("rgb(243, 243, 244)");
+  await page.getByRole("button", { name: "Dodaj", exact: true }).click();
+  await page.keyboard.type("zadzwonić do mamy");
+  expect(await trackColor(page, "Typ")).toBe(track);
+  await proof(page, "T16-AC2-przelacznik-w-dodaj");
+  await page.keyboard.press("Escape");
+  await openSettings(page);
+  expect(await trackColor(page, "Wygląd")).toBe(track);
+  await proof(page, "T16-AC2-przelacznik-w-ustawieniach");
+});
+
+test("T16 AC4 na wąskim telefonie 320 px: tekst list co najmniej 15 px, nic nie przewija się w bok", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.clock.install({ time: todayAt(14, 20) });
+  await page.goto("./");
+  await expect(page.getByRole("button", { name: /Zmień status/ })).toBeVisible();
+  await proveScreens(page, "AC4-320");
 });
 
 test("T11 AC6 Kalendarz ma oś dnia nad wydarzeniami: czytelna, kolory jak w Google", async ({

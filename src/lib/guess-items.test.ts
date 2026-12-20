@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_BUDGET } from "./budget.ts";
 import { calendarWindow } from "./calendar.ts";
 import { eventStart, guessedFormDay } from "./guess-forms.ts";
-import { describe as line, eventOf, expenseOf, problemOf, taskDraftOf } from "./guess-items.ts";
+import { addedLine, describe as line, eventOf, problemOf, taskDraftOf } from "./guess-items.ts";
 import { choose, guess, type Guess, type GuessContext } from "./guess.ts";
 import { DEFAULT_SECTIONS } from "./sections.ts";
 
@@ -29,29 +29,11 @@ const sure = (text: string, where: GuessContext): Guess => {
   return found;
 };
 
-describe("the day of an expense", () => {
+describe("weekdays", () => {
   const tuesday = context("2026-12-01");
 
-  it("a weekday is the last such day, today when it is today, across a month", () => {
-    expect(expenseOf(sure("poniedziałek 30 zł", tuesday), tuesday).date).toBe("2026-11-30");
-    expect(expenseOf(sure("wtorek 30 zł", tuesday), tuesday).date).toBe("2026-12-01");
-    expect(expenseOf(sure("w niedzielę 30 zł kino", tuesday), tuesday).date).toBe("2026-11-29");
-    expect(line(sure("niedziela 30 zł", tuesday), tuesday)).toBe(
-      `30${NBSP}zł, Jedzenie, 29 listopada`,
-    );
-  });
-
-  it("'wczoraj' and 'przedwczoraj' are one and two days back", () => {
-    expect(expenseOf(sure("wczoraj 30 zł", tuesday), tuesday).date).toBe("2026-11-30");
-    expect(expenseOf(sure("przedwczoraj 30 zł", tuesday), tuesday).date).toBe("2026-11-29");
-    expect(line(sure("wczoraj 12,50 piekarnia", tuesday), tuesday)).toBe(
-      `12,50${NBSP}zł, Jedzenie, Piekarnia, wczoraj`,
-    );
-  });
-
   it("the same weekday as a task or an event is the next one", () => {
-    const expense = sure("poniedziałek 30 zł opłata", tuesday);
-    const task = choose(expense, { type: "task" }, tuesday.household, "p1");
+    const task = sure("poniedziałek opłata za gaz", tuesday);
     expect(taskDraftOf(task, tuesday)).toMatchObject({ when: "other", day: "2026-12-07" });
     expect(sure("poniedziałek pranie", tuesday).day).toBe("2026-12-07");
   });
@@ -113,5 +95,15 @@ describe("Szczegóły keeps the event day", () => {
     });
     expect(eventStart(sure("o 7 siłownia", today), today).date).toBe("2026-12-11");
     expect(eventStart(sure("kino 19:00", today), today).date).toBeNull();
+  });
+});
+
+describe("addedLine", () => {
+  const today = context("2026-12-10");
+
+  it("says what was added and where", () => {
+    expect(addedLine(sure("kupić mleko", today))).toBe("Dodano do zakupów: Mleko");
+    expect(addedLine(sure("zadzwonić do mamy", today))).toBe("Dodano zadanie: Zadzwonić do mamy");
+    expect(addedLine(sure("jutro 18:00 dentysta", today))).toBe("Dodano do kalendarza: Dentysta");
   });
 });

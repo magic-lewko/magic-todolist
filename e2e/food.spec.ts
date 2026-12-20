@@ -39,7 +39,7 @@ async function openFood(page: Page): Promise<void> {
 }
 
 async function toBuy(page: Page): Promise<number> {
-  return Number.parseInt(plain(await page.locator(".screen-sub").textContent()), 10);
+  return Number.parseInt(plain(await page.locator(".screen-header .kicker").textContent()), 10);
 }
 
 function showInMiddle(target: Locator): Promise<void> {

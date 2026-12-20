@@ -11,7 +11,7 @@
           choice === "dark" ||
           (choice !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.dataset.theme = dark ? "dark" : "light";
-        if (dark) document.querySelector('meta[name="theme-color"]').content = "#172020";
+        if (dark) document.querySelector('meta[name="theme-color"]').content = "#111113";
       } catch {
         document.documentElement.dataset.theme = "light";
       }

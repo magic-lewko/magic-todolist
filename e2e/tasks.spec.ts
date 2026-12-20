@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addDays, dayLabel, today } from "../src/lib/dates.ts";
+import { addDays, shortDate, today } from "../src/lib/dates.ts";
 import { openAddForm, proof } from "./helpers.ts";
 
 const day = today();
-const label = (offset: number) => dayLabel(addDays(day, offset), day);
+const label = (offset: number) => shortDate(addDays(day, offset));
 
-const subtitle = (page: Page) => page.locator(".screen-sub");
+const subtitle = (page: Page) => page.locator(".screen-header .kicker");
 const groupNames = (page: Page) => page.getByRole("main").getByRole("heading", { level: 2 });
-const groupCounts = (page: Page) => page.getByRole("main").locator(".sec-h .cnt");
+const groupCounts = (page: Page) => page.getByRole("main").locator(".sec .count");
 const group = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 const rowOf = (page: Page, title: string) =>
   page.getByRole("main").getByRole("listitem").filter({ hasText: title });
@@ -21,7 +21,7 @@ test("AC2 lista zadań: filtry, grupy z liczbami, zrobione i pusty widok", async
   await expect(subtitle(page)).toHaveText("9 do zrobienia");
   await expect(groupNames(page)).toHaveText(["Zaległe", "Dziś", "Jutro", "Później", "Bez terminu"]);
   await expect(groupCounts(page)).toHaveText(["1", "2", "1", "4", "1"]);
-  await expect(group(page, "Zaległe").getByText(`zaległe, ${label(-2)}`)).toBeVisible();
+  await expect(group(page, "Zaległe").locator(".meta.late")).toHaveText(label(-2));
   const forBoth = rowOf(page, "Zamówić choinkę");
   await expect(forBoth.getByRole("checkbox")).toHaveAccessibleDescription("Razem");
   await expect(
@@ -104,69 +104,55 @@ test("AC3 dodanie zadania: plus, Jutro o 18:00 z kalendarzem, zadanie od razu w 
   const row = group(page, "Jutro")
     .getByRole("listitem")
     .filter({ hasText: "Odebrać garnitur z pralni" });
-  await expect(row.locator(".meta span")).toHaveText(["Jutro", "18:00", "w kalendarzu"]);
+  await expect(row.locator(".meta")).toHaveText("18:00");
+  await expect(row.getByRole("img", { name: "w kalendarzu" })).toBeVisible();
   await expect(row.getByRole("checkbox")).toHaveAccessibleDescription("Ola");
   await expect(groupCounts(page).nth(2)).toHaveText("2");
   await proof(page, "AC3-dodane-zadanie");
 });
 
-test("AC4 edycja i usunięcie: tytuł otwiera formularz, Zapisz zmienia, Usuń pyta", async ({
+test("T17 AC2 edycja bez Zapisz: zmiany zapisują się przy zamknięciu, pusta nazwa się nie zapisuje", async ({
   page,
 }) => {
   await page.goto("./#/zadania");
   const sheet = page.getByRole("dialog", { name: "Zadanie", exact: true });
   const title = sheet.getByLabel("Co trzeba zrobić?");
   const when = sheet.getByRole("group", { name: "Kiedy" });
-  const save = sheet.getByRole("button", { name: "Zapisz" });
-  const remove = sheet.getByRole("button", { name: "Usuń" });
 
   await page.getByRole("button", { name: "Wymienić żarówkę w łazience", exact: true }).click();
   await expect(title).toHaveValue("Wymienić żarówkę w łazience");
+  await expect(sheet.getByRole("button", { name: "Zapisz" })).toHaveCount(0);
   await expect(when.getByRole("button", { name: "Jutro" })).toHaveAttribute("aria-pressed", "true");
-  await expect(remove).toBeVisible();
   await title.fill("Wymienić żarówkę w kuchni");
   await when.getByRole("button", { name: "Inny dzień" }).click();
-  await expect(save).toBeDisabled();
   await sheet.getByLabel("Dzień", { exact: true }).fill(addDays(day, 3));
-  await expect(save).toBeEnabled();
-  await proof(page, "AC4-edycja");
-  await save.click();
+  await proof(page, "T17-AC2-edycja-bez-zapisz");
+  await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   const edited = rowOf(page, "Wymienić żarówkę w kuchni");
   await expect(group(page, "Później").getByRole("listitem")).toContainText([
     "Wymienić żarówkę w kuchni",
   ]);
-  await expect(edited.locator(".meta span")).toHaveText([label(3)]);
+  await expect(edited.locator(".meta")).toHaveText(label(3));
   await expect(group(page, "Jutro")).toHaveCount(0);
   await expect(page.getByText("Wymienić żarówkę w łazience")).toHaveCount(0);
+  await proof(page, "T17-AC2-zapisane-po-zamknieciu");
+
+  await page.getByRole("button", { name: "Zawieźć auto na przegląd", exact: true }).click();
+  await title.fill("   ");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(rowOf(page, "Zawieźć auto na przegląd")).toHaveCount(1);
 
   await page.getByRole("button", { name: "Zawieźć auto na przegląd", exact: true }).click();
   await expect(sheet.getByLabel("Godzina")).toHaveValue("09:00");
   const calendar = sheet.getByLabel("Dodaj też do Kalendarza Google");
   await expect(calendar).toBeChecked();
   await calendar.uncheck();
-  await save.click();
-  await expect(rowOf(page, "Zawieźć auto na przegląd").locator(".meta span")).toHaveText([
-    label(2),
-    "09:00",
-  ]);
-  await proof(page, "AC4-zapisane");
-
-  await page.getByRole("button", { name: "Wymienić żarówkę w kuchni", exact: true }).click();
-  const questions: string[] = [];
-  page.once("dialog", (question) => {
-    questions.push(question.message());
-    void question.dismiss();
-  });
-  await remove.click();
-  await expect.poll(() => questions).toEqual(["Usunąć zadanie „Wymienić żarówkę w kuchni”?"]);
-  await expect(sheet).toBeVisible();
-  page.once("dialog", (question) => void question.accept());
-  await remove.click();
-  await expect(sheet).toBeHidden();
-  await expect(edited).toHaveCount(0);
-  await expect(subtitle(page)).toHaveText("8 do zrobienia");
-  await proof(page, "AC4-usuniete");
+  await page.keyboard.press("Escape");
+  const car = rowOf(page, "Zawieźć auto na przegląd");
+  await expect(car.locator(".meta")).toHaveText(`${label(2)}, 09:00`);
+  await expect(car.getByRole("img", { name: "w kalendarzu" })).toHaveCount(0);
 });
 
 /** The demo household switched to "Tylko ja" straight in the phone's storage, as the mode switch would. */
@@ -201,8 +187,10 @@ test("AC11 Tylko ja w Zadaniach: bez filtrów, bez „Dla kogo” i bez kółek 
   await expect(subtitle(page)).toHaveText("9 do zrobienia");
   await expect(page.getByRole("group", { name: "Pokaż zadania" })).toHaveCount(0);
   await expect(groupNames(page)).toHaveText(["Zaległe", "Dziś", "Jutro", "Później", "Bez terminu"]);
-  await expect(page.getByRole("main").getByRole("img")).toHaveCount(0);
-  await expect(page.locator(".chk:not(.p1)")).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("img").and(page.locator(":not(.cal)"))).toHaveCount(
+    0,
+  );
+  await expect(page.locator(".ck:not(.p1)")).toHaveCount(0);
 
   const sheet = await openAddForm(page);
   await expect(sheet.getByRole("group", { name: "Kiedy" })).toBeVisible();
