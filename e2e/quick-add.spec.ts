@@ -6,6 +6,8 @@ import { openSettings, proof } from "./helpers.ts";
 
 const day = today();
 const tomorrow = addDays(day, 1);
+const PEOPLE = ["Ty", "Ania", "Razem", "Asystent"];
+const ALONE = ["Ty", "Asystent"];
 
 const quickSheet = (page: Page) => page.getByRole("dialog", { name: "Dodaj", exact: true });
 const field = (sheet: Locator) => sheet.getByRole("textbox", { name: "Co dodać?" });
@@ -149,11 +151,7 @@ test("T13 AC2 przed zapisem widać zgadywanie, przyciski je zmieniają, po zapis
   await expect(empty).toBeDisabled();
   await expect(sheet.getByRole("group", { name: "Typ" })).toHaveCount(0);
   await field(sheet).fill("zadzwonić do mamy");
-  await expect(sheet.getByRole("group", { name: "Kto" }).getByRole("button")).toHaveText([
-    "Ty",
-    "Ania",
-    "Razem",
-  ]);
+  await expect(sheet.getByRole("group", { name: "Kto" }).getByRole("button")).toHaveText(PEOPLE);
   await personChip(sheet, "Ania").click();
   await expect(guessLine(sheet).locator(".dot")).toHaveClass(/\bp2\b/);
   await proof(page, "T13-AC2-zadanie-dla-ani");
@@ -200,7 +198,7 @@ test("T13 AC2 przed zapisem widać zgadywanie, przyciski je zmieniają, po zapis
   await proof(page, "T13-AC2-wydarzenie-w-kalendarzu-dom");
 });
 
-test("T13 AC3 Szczegóły otwierają pełny formularz z wpisanymi polami, bez osoby w trybie Tylko ja", async ({
+test("T13 AC3 Szczegóły otwierają pełny formularz z wpisanymi polami, bez drugiej osoby w trybie Tylko ja", async ({
   page,
 }) => {
   await page.goto("./");
@@ -236,9 +234,11 @@ test("T13 AC3 Szczegóły otwierają pełny formularz z wpisanymi polami, bez os
   sheet = await openQuickAdd(page);
   await field(sheet).fill("Kuba odebrać paczkę jutro");
   await expect(guessLine(sheet)).toHaveText("Kuba odebrać paczkę, jutro");
-  await expect(sheet.getByRole("group", { name: "Kto" })).toHaveCount(0);
+  await expect(sheet.getByRole("group", { name: "Kto" }).getByRole("button")).toHaveText(ALONE);
   await proof(page, "T13-AC3-tylko-ja-bez-osoby");
   await sheet.getByRole("button", { name: "Szczegóły" }).click();
   await expect(sheet.getByLabel("Co trzeba zrobić?")).toHaveValue("Kuba odebrać paczkę");
-  await expect(sheet.getByRole("group", { name: "Dla kogo" })).toHaveCount(0);
+  await expect(sheet.getByRole("group", { name: "Dla kogo" }).getByRole("button")).toHaveText(
+    ALONE,
+  );
 });

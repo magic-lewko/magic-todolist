@@ -33,6 +33,11 @@ describe("Do zrobienia dziś", () => {
     ]);
   });
 
+  it("leaves out the tasks of the Asystent: they have their own tile (T18)", () => {
+    const tasks = [task({ id: "a", who: "asst" }), task({ id: "b" })];
+    expect(rowsOf({ tasks }).map((row) => row.id)).toEqual(["b"]);
+  });
+
   it("makes one row per task with its note and colour", () => {
     const rows = todayRows(demoSnapshot(DAY), DAY).map(({ id, title, note, late, whose }) => ({
       id,

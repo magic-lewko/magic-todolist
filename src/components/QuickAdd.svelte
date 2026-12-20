@@ -7,7 +7,7 @@
   import { addedLine, describe, eventOf, problemOf } from "../lib/guess-items.ts";
   import { addChange } from "../lib/guess-save.ts";
   import {
-    ACTION,
+    actionOf,
     ADD_TYPES,
     choose,
     dotOf,
@@ -24,7 +24,6 @@
   let { snapshot, hint }: { snapshot: Snapshot; hint: AddType } = $props();
 
   const day = today();
-  const clock = localDateTime(new Date()).slice(11);
   const calendarDay = app.tab === "kalendarz" ? calendarView.day : null;
   const eventDay = chosenDate(startDay(calendarDay, day, calendarWindow(day)), day);
 
@@ -40,13 +39,12 @@
     me: snapshot.me,
     hint,
     eventDay,
-    now: clock,
+    now: localDateTime(new Date()).slice(11),
   });
   const base = $derived(guess(text, context));
   const item = $derived(base && choose(base, choice, snapshot.household, snapshot.me));
   const problem = $derived(item && problemOf(item, context));
   const people = $derived(item ? personChoices(item.type, snapshot.household, snapshot.me) : []);
-  const dot = $derived(item ? dotOf(item) : "");
 
   function focusOnOpen(input: HTMLInputElement): void {
     input.autofocus = true;
@@ -92,7 +90,7 @@
     {@attach focusOnOpen}
   />
   <p class="guess" class:empty={!item} aria-live="polite">
-    <i class="dot {dot}" aria-hidden="true"></i>
+    <i class="dot {item ? dotOf(item) : ''}" aria-hidden="true"></i>
     <span>
       {item ? describe(item, context) : "Wpisz po swojemu. Apka zgadnie, gdzie to trafi."}
     </span>
@@ -131,7 +129,7 @@
     {/if}
   {/if}
   <button class="go" type="submit" disabled={!item || problem !== null || busy}>
-    {item ? ACTION[item.type] : "Dodaj"}
+    {item ? actionOf(item) : "Dodaj"}
   </button>
   <button class="more" type="button" onclick={details}>Szczegóły</button>
 </form>
@@ -181,6 +179,10 @@
 
   .dot.both {
     background: var(--both);
+  }
+
+  .dot.asst {
+    background: var(--ink-2);
   }
 
   .guess.empty .dot {

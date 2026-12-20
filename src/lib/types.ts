@@ -8,6 +8,7 @@ export type IsoDate = string;
 export type ClockTime = string;
 export type PersonId = string;
 
+/** A person, "both", or for a task also "asst": the Asystent (src/lib/assistant.ts). */
 export type Assignee = PersonId | "both";
 
 export interface Person {
@@ -42,6 +43,9 @@ export interface Task {
   inCalendar: boolean;
   changedBy: PersonId;
   changedAt: string;
+  /** Written by the Asystent only (columns "wynik" and "wiadomosc"); missing in older data. */
+  result?: string;
+  message?: string;
 }
 
 export interface ShopItem {

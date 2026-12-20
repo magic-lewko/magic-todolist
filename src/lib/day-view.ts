@@ -1,3 +1,4 @@
+import { forAssistant } from "./assistant.ts";
 import { dayLabel, daysBetween } from "./dates.ts";
 import { isSolo } from "./people.ts";
 import { taskList } from "./summary.ts";
@@ -17,9 +18,11 @@ const SINCE_WEEKDAY = [
   "soboty",
 ];
 
-/** Open tasks due today or earlier, of both people, by date and time. */
+/** Open tasks due today or earlier, of both people, by date and time. The Asystent's have a tile. */
 export function tasksForToday(snapshot: Snapshot, day: IsoDate): Task[] {
-  return taskList(snapshot).filter((task) => !task.done && task.due !== null && task.due <= day);
+  return taskList(snapshot).filter(
+    (task) => !task.done && task.due !== null && task.due <= day && !forAssistant(task),
+  );
 }
 
 /** The colour of a row: mine, the other person's, both of us, or nobody's. Alone: all mine. */

@@ -1,4 +1,5 @@
 import type { Change } from "../src/lib/protocol.ts";
+import { ASSISTANT } from "../src/lib/assistant.ts";
 import { addDays } from "../src/lib/dates.ts";
 import type { ClockTime, IsoDate } from "../src/lib/types.ts";
 import {
@@ -62,11 +63,12 @@ function hourLater(time: ClockTime): ClockTime {
   return `${String(Math.floor(end / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`;
 }
 
-/** The event the row asks for, or null when it asks for none. */
+/** The event the row asks for, or null when it asks for none. A task of the Asystent has none. */
 export function taskItem(task: Item | null): NewItem | null {
   if (!task?.inCalendar || typeof task.due !== "string" || typeof task.time !== "string") {
     return null;
   }
+  if (task.who === ASSISTANT) return null;
   const who = String(task.who);
   return {
     title: String(task.title),

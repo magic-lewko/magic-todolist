@@ -44,15 +44,9 @@ const task = (extra: Partial<Task>): Task => ({
 });
 
 describe("task list", () => {
-  it("has the chips Wszystkie, Moje, the other name and Razem, none when alone", () => {
-    expect(filterChips(duo, "p1").map((chip) => chip.label)).toEqual([
-      "Wszystkie",
-      "Moje",
-      "Kuba",
-      "Razem",
-    ]);
-    expect(filterChips(duo, "p2").map((chip) => chip.label)).toContain("Ola");
-    expect(filterChips(solo, "p1")).toEqual([]);
+  it("has the chips Wszystkie, Moje and Czekam na, none when alone", () => {
+    expect(filterChips(duo).map((chip) => chip.label)).toEqual(["Wszystkie", "Moje", "Czekam na"]);
+    expect(filterChips(solo)).toEqual([]);
   });
 
   it("groups open tasks by day in a fixed order and sorts them by day and time", () => {
@@ -61,9 +55,9 @@ describe("task list", () => {
       ["Dziś", ["t-103", "t-102"]],
       ["Jutro", ["t-104"]],
       ["Później", ["t-105", "t-106", "t-107", "t-108"]],
-      ["Bez terminu", ["t-110"]],
+      ["Bez terminu", ["t-112", "t-113", "t-110", "t-111"]],
     ]);
-    expect(view("all").open).toBe(9);
+    expect(view("all").open).toBe(12);
     expect(view("all").done.map((item) => item.id)).toEqual(["t-109"]);
   });
 
@@ -73,7 +67,7 @@ describe("task list", () => {
     expect(result.groups[0].tasks.map((item) => item.id)).toEqual(["b", "a"]);
   });
 
-  it("filters: Moje without Razem, the other person, Razem; empty groups are left out", () => {
+  it("filters: Moje without Razem and the Asystent; empty groups are left out", () => {
     expect(groupsOf("mine")).toEqual([
       ["Zaległe", ["t-101"]],
       ["Dziś", ["t-102"]],
@@ -81,19 +75,28 @@ describe("task list", () => {
       ["Później", ["t-105"]],
     ]);
     expect(view("mine").done).toEqual([]);
-    expect(groupsOf("other")).toEqual([
-      ["Dziś", ["t-103"]],
-      ["Później", ["t-108"]],
+  });
+
+  it("Czekam na: the Asystent first, then the other person, each by day", () => {
+    expect(groupsOf("waiting")).toEqual([
+      ["Asystent", ["t-112", "t-113", "t-111"]],
+      ["Kuba", ["t-103", "t-108"]],
     ]);
-    expect(view("other").done.map((item) => item.id)).toEqual(["t-109"]);
-    expect(groupsOf("both")).toEqual([
-      ["Później", ["t-106", "t-107"]],
-      ["Bez terminu", ["t-110"]],
-    ]);
+    expect(view("waiting").done.map((item) => item.id)).toEqual(["t-109"]);
+    const mine = [task({ id: "a" }), task({ id: "b", who: "both" })];
+    expect(taskView(mine, "waiting", duo, "p1", DAY).groups).toEqual([]);
   });
 
   it("shows every task when alone, whatever the filter", () => {
-    expect(view("mine", solo).open).toBe(9);
+    expect(view("mine", solo).open).toBe(12);
+    expect(view("waiting", solo).open).toBe(12);
+    expect(view("waiting", solo).groups.map((group) => group.name)).toEqual([
+      "Zaległe",
+      "Dziś",
+      "Jutro",
+      "Później",
+      "Bez terminu",
+    ]);
   });
 
   it("lists the latest done task first", () => {
@@ -122,13 +125,22 @@ describe("task form", () => {
     });
   });
 
-  it("offers Ty, the other person and Razem, nothing when alone", () => {
+  it("offers Ty, the other person, Razem and Asystent; alone only Ty and Asystent", () => {
     expect(whoOptions(duo, "p1")).toEqual([
       { id: "p1", label: "Ty" },
       { id: "p2", label: "Kuba" },
       { id: "both", label: "Razem" },
+      { id: "asst", label: "Asystent" },
     ]);
-    expect(whoOptions(solo, "p1")).toEqual([]);
+    expect(whoOptions(solo, "p1")).toEqual([
+      { id: "p1", label: "Ty" },
+      { id: "asst", label: "Asystent" },
+    ]);
+  });
+
+  it("gives a task of the Asystent no time and no calendar event", () => {
+    const fields = draftFields(draft({ title: "Hydraulik", who: "asst", time: "09:00" }), DAY);
+    expect(fields).toMatchObject({ who: "asst", due: DAY, time: null, inCalendar: false });
   });
 
   it("has times from 06:00 to 23:00 every 30 minutes and keeps an odd time from the sheet", () => {
@@ -206,15 +218,25 @@ describe("task form", () => {
 
   it("shows the date only beyond tomorrow, the time, and red when late", () => {
     const meta = (extra: Partial<Task>) => taskMeta(task(extra), DAY);
-    expect(meta({ due: DAY, time: null })).toEqual({ text: "", late: false });
-    expect(meta({ due: DAY, time: "09:00" })).toEqual({ text: "09:00", late: false });
-    expect(meta({ due: "2026-12-09", time: null })).toEqual({ text: "", late: false });
-    expect(meta({ due: "2026-12-21", time: "09:00" })).toEqual({
-      text: "21 gru, 09:00",
-      late: false,
+    const quiet = { late: false, ready: false };
+    expect(meta({ due: DAY, time: null })).toEqual({ text: "", ...quiet });
+    expect(meta({ due: DAY, time: "09:00" })).toEqual({ text: "09:00", ...quiet });
+    expect(meta({ due: "2026-12-09", time: null })).toEqual({ text: "", ...quiet });
+    expect(meta({ due: "2026-12-21", time: "09:00" })).toEqual({ text: "21 gru, 09:00", ...quiet });
+    expect(meta({ due: "2026-12-07", time: null })).toEqual({
+      ...quiet,
+      text: "7 gru",
+      late: true,
     });
-    expect(meta({ due: "2026-12-07", time: null })).toEqual({ text: "7 gru", late: true });
-    expect(meta({ due: null, time: null })).toEqual({ text: "", late: false });
-    expect(meta({ due: "2026-12-07", done: true })).toEqual({ text: "", late: false });
+    expect(meta({ due: null, time: null })).toEqual({ text: "", ...quiet });
+    expect(meta({ due: "2026-12-07", done: true })).toEqual({ text: "", ...quiet });
+  });
+
+  it("says czeka or gotowe for the Asystent, never late", () => {
+    const meta = (extra: Partial<Task>) => taskMeta(task({ who: "asst", ...extra }), DAY);
+    expect(meta({ due: "2026-12-01" })).toEqual({ text: "czeka", late: false, ready: false });
+    expect(meta({ result: "Hydro-Serwis" })).toEqual({ text: "gotowe", late: false, ready: true });
+    expect(meta({ message: "Dzień dobry" }).ready).toBe(true);
+    expect(meta({ result: "x", done: true }).text).toBe("");
   });
 });

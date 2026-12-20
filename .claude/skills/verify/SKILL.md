@@ -27,7 +27,8 @@ fake script from `e2e/fake-script.ts` with its test keys (`KEY_P1` is "Mateusz",
 ## Test data
 
 The demo household is made by `src/lib/demo-data.ts` relative to today, so it is always the same
-shape: 3 tasks due today or late, 9 open tasks, 7 things to buy, 5 events today.
+shape: 3 tasks due today or late, 12 open tasks (3 of them for the Asystent, 2 with a result),
+7 things to buy, 5 events today.
 To reset it, delete the IndexedDB database `mtl` in the browser.
 
 ## Checks

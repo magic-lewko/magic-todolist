@@ -1,6 +1,7 @@
 <script lang="ts">
   import TodayRow from "../components/TodayRow.svelte";
   import { app } from "../lib/app.svelte.ts";
+  import { assistantCount, assistantSummary } from "../lib/assistant.ts";
   import { longDate, today } from "../lib/dates.ts";
   import { todayRows } from "../lib/day-view.ts";
   import { shopSubtitle } from "../lib/shop.ts";
@@ -27,6 +28,13 @@
   const say = $derived(todaySentences(snapshot, now));
   const rows = $derived(todayRows(snapshot, day));
   const toBuy = $derived(itemsToBuy(snapshot));
+  const helper = $derived(assistantCount(snapshot.tasks));
+
+  /** The tile "Asystent" opens Zadania on "Czekam na" (T18). */
+  function openAssistant(): void {
+    app.taskFilter = "waiting";
+    location.hash = hashFor("zadania");
+  }
 </script>
 
 <header class="screen-header">
@@ -66,13 +74,31 @@
   </ul>
 {/if}
 
-<a class="tile shop" href={hashFor("zakupy")}>
-  <span>
-    <small>Zakupy</small>
-    <b>{toBuy === 0 ? "Lista jest pusta" : shopSubtitle(toBuy)}</b>
-  </span>
-  <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-</a>
+<div class="tiles" class:two={helper.open > 0}>
+  {#if helper.open > 0}
+    <button type="button" class="tile" onclick={openAssistant}>
+      <span>
+        <small>
+          <svg class="spark" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M10 2.5c.8 5 3.3 7.5 8.3 8.3-5 .8-7.5 3.3-8.3 8.3-.8-5-3.3-7.5-8.3-8.3 5-.8 7.5-3.3 8.3-8.3zM19 14.5c.4 2.2 1.4 3.2 3.5 3.5-2.1.4-3.1 1.4-3.5 3.5-.4-2.1-1.4-3.1-3.5-3.5 2.1-.3 3.1-1.3 3.5-3.5z"
+            />
+          </svg>
+          Asystent
+        </small>
+        <b>{assistantSummary(helper)}</b>
+      </span>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+    </button>
+  {/if}
+  <a class="tile shop" href={hashFor("zakupy")}>
+    <span>
+      <small>Zakupy</small>
+      <b>{toBuy === 0 ? "Lista jest pusta" : shopSubtitle(toBuy)}</b>
+    </span>
+    <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+  </a>
+</div>
 
 <style>
   .now {
@@ -131,18 +157,38 @@
     background: var(--both);
   }
 
-  .shop {
+  .tiles {
+    display: grid;
+    gap: 10px;
     margin-top: 26px;
   }
 
-  .shop small {
-    display: block;
+  .tiles.two {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  button.tile {
+    width: 100%;
+    border: 0;
+    text-align: left;
+  }
+
+  .tiles small {
+    display: flex;
+    align-items: center;
+    gap: 5px;
     color: var(--ink-3);
     font-size: 13px;
     font-weight: 600;
   }
 
-  .shop b {
+  .tiles b {
     font: 700 18px/1.3 var(--title);
+  }
+
+  .spark {
+    width: 14px;
+    height: 14px;
+    fill: var(--ink-2);
   }
 </style>

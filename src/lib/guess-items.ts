@@ -1,4 +1,5 @@
 import type { NewEvent } from "./actions.ts";
+import { ASSISTANT } from "./assistant.ts";
 import { calendarWindow, inWindow } from "./calendar.ts";
 import { addDays, dayLabel } from "./dates.ts";
 import { DEFAULT_START } from "./event-form.ts";
@@ -97,6 +98,10 @@ const at = (time: ClockTime) => `o${NBSP}${time}`;
 
 function taskLine(item: Guess, context: GuessContext): string {
   const due = taskDue(item, context);
+  if (item.who === ASSISTANT) {
+    const day = due === null ? "" : `, ${dayLabel(due, context.today)}`;
+    return `${item.text}${day}, zrobi Asystent`;
+  }
   if (due === null) return `${item.text}, bez terminu`;
   const time = item.time ? ` ${at(item.time)}` : "";
   return `${item.text}, ${dayLabel(due, context.today)}${time}`;
@@ -124,5 +129,6 @@ const ADDED: Record<AddType, string> = {
 /** The line under the field after adding, while it stays open for the next thing (T17). */
 export function addedLine(item: Guess): string {
   const name = item.type === "shop" ? shopName(item.text) : item.text;
+  if (item.type === "task" && item.who === ASSISTANT) return `Zlecono Asystentowi: ${name}`;
   return `${ADDED[item.type]}: ${name}`;
 }

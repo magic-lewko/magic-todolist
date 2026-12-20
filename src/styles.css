@@ -336,6 +336,11 @@ button {
   --pc: var(--both);
 }
 
+/* The Asystent (T18): graphite, not a person's colour. */
+.ck.asst {
+  --pc: var(--ink-2);
+}
+
 .ck[aria-checked="true"] {
   border-color: var(--ink-3);
   background: var(--ink-3);

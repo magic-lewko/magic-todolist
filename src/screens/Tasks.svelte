@@ -1,21 +1,23 @@
 <script lang="ts">
   import ScreenHeader from "../components/ScreenHeader.svelte";
   import TaskRow from "../components/TaskRow.svelte";
+  import { app } from "../lib/app.svelte.ts";
   import { today } from "../lib/dates.ts";
   import { isSolo } from "../lib/people.ts";
-  import { filterChips, taskView, type TaskFilter } from "../lib/tasks.ts";
+  import { filterChips, taskView } from "../lib/tasks.ts";
   import type { Snapshot, Task } from "../lib/types.ts";
   import { tickTask } from "../lib/undoable.ts";
 
   let { snapshot }: { snapshot: Snapshot } = $props();
 
-  let filter = $state<TaskFilter>("all");
   let showDone = $state(false);
 
   const day = $derived(today());
   const solo = $derived(isSolo(snapshot.household));
-  const chips = $derived(filterChips(snapshot.household, snapshot.me));
-  const view = $derived(taskView(snapshot.tasks, filter, snapshot.household, snapshot.me, day));
+  const chips = $derived(filterChips(snapshot.household));
+  const view = $derived(
+    taskView(snapshot.tasks, app.taskFilter, snapshot.household, snapshot.me, day),
+  );
   const groupId = $props.id();
 </script>
 
@@ -34,11 +36,18 @@
   </ul>
 {/snippet}
 
-<ScreenHeader sub={`${view.open} do zrobienia`} title="Zadania" />
+<ScreenHeader
+  sub={`${view.open} ${app.taskFilter === "waiting" && !solo ? "czeka" : "do zrobienia"}`}
+  title="Zadania"
+/>
 {#if chips.length > 0}
   <div class="seg" role="group" aria-label="Pokaż zadania">
     {#each chips as chip (chip.id)}
-      <button type="button" aria-pressed={filter === chip.id} onclick={() => (filter = chip.id)}>
+      <button
+        type="button"
+        aria-pressed={app.taskFilter === chip.id}
+        onclick={() => (app.taskFilter = chip.id)}
+      >
         {chip.label}
       </button>
     {/each}

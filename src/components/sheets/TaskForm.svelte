@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { createRow } from "../../lib/actions.ts";
+  import { ASSISTANT, isReady } from "../../lib/assistant.ts";
   import { app } from "../../lib/app.svelte.ts";
   import { editSaver, taskEditFields } from "../../lib/autosave.ts";
   import { today } from "../../lib/dates.ts";
@@ -18,6 +19,7 @@
   } from "../../lib/tasks.ts";
   import type { Snapshot, Task } from "../../lib/types.ts";
   import { removeTask } from "../../lib/undoable.ts";
+  import AssistantResult from "./AssistantResult.svelte";
 
   let {
     snapshot,
@@ -127,7 +129,10 @@
       <input type="date" bind:value={draft.day} required />
     </label>
   {/if}
-  {#if draft.when !== "none"}
+  {#if task && (task.who === ASSISTANT || isReady(task))}
+    <AssistantResult {task} />
+  {/if}
+  {#if draft.when !== "none" && draft.who !== ASSISTANT}
     <label class="field">
       <span class="lbl">Godzina</span>
       <select bind:value={draft.time}>
