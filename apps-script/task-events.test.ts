@@ -189,7 +189,7 @@ describe("when the calendar fails", () => {
   it("leaves the events alone in a sheet without the wydarzenie column", () => {
     const services = household();
     const tab = services.book.tab(TAB.tasks);
-    tab?.header.pop();
+    tab?.header.splice(tab.header.indexOf("wydarzenie"), 1);
     const result = apply(services, [createRow("tasks", "t-1", kran, stamp())]);
     expect(result.applied).toHaveLength(1);
     expect(services.calendar.all()).toEqual([]);

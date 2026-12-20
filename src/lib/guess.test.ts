@@ -175,13 +175,14 @@ describe("choose and personChoices", () => {
     expect(choose(base, { who: "p2" }, household("solo"), "p1").who).toBe("p1");
   });
 
-  it("offers Ty, the other person and Razem; none for shopping or alone", () => {
+  it("offers Ty, the other person, Razem and for a task Asystent; none for shopping", () => {
     const labels = (type: Parameters<typeof personChoices>[0], mode: "duo" | "solo" = "duo") =>
       personChoices(type, household(mode), "p1").map((option) => option.label);
-    expect(labels("task")).toEqual(["Ty", "Kuba", "Razem"]);
+    expect(labels("task")).toEqual(["Ty", "Kuba", "Razem", "Asystent"]);
     expect(labels("event")).toEqual(["Ty", "Kuba", "Razem"]);
     expect(labels("shop")).toEqual([]);
-    expect(labels("task", "solo")).toEqual([]);
+    expect(labels("task", "solo")).toEqual(["Ty", "Asystent"]);
+    expect(labels("event", "solo")).toEqual([]);
   });
 });
 

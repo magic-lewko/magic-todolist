@@ -1,6 +1,7 @@
 import type { AddType, Guess } from "./guess.ts";
 import { isConnectLink } from "./connection.ts";
 import type { Problem } from "./sheet-sync.ts";
+import type { TaskFilter } from "./tasks.ts";
 import { hashFor, tabFromHash, type TabId } from "./tabs.ts";
 import type { Snapshot } from "./types.ts";
 
@@ -35,6 +36,8 @@ class AppState {
   notice = $state<string | null>(null);
   settingsOpen = $state(false);
   sheet = $state<OpenSheet | null>(null);
+  /** The chip of Zadania; the tile "Asystent" on Dziś opens "Czekam na" (T18). */
+  taskFilter = $state<TaskFilter>("all");
   undo = $state<UndoOffer | null>(null);
   connecting = $state(false);
   connectMessage = $state<string | null>(null);

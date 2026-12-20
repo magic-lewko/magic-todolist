@@ -1,3 +1,4 @@
+import { ASSISTANT, ASSISTANT_NAME } from "../src/lib/assistant.ts";
 import { amountText, parseAmount } from "../src/lib/budget.ts";
 import type { CellValue } from "../src/lib/protocol.ts";
 import type { Assignee, ClockTime, IsoDate, Person, PersonId } from "../src/lib/types.ts";
@@ -34,6 +35,13 @@ export function readText(raw: Raw | undefined): string {
 export function writeText(value: CellValue): string {
   const text = value === null ? "" : String(value).trim();
   if (text.length > 500) throw new InvalidValue("text too long");
+  return FORMULA_START.test(text) ? `'${text}` : text;
+}
+
+/** The Asystent's result and message: longer than a title, still plain text. */
+export function writeLongText(value: CellValue): string {
+  const text = value === null ? "" : String(value).trim();
+  if (text.length > 5000) throw new InvalidValue("text too long");
   return FORMULA_START.test(text) ? `'${text}` : text;
 }
 
@@ -119,11 +127,14 @@ export function writePerson(value: CellValue, context: Context): string {
   return person.name;
 }
 
+/** A person, "Asystent" (T18) or "razem"; a name nobody has counts as both. */
 export function readAssignee(raw: Raw | undefined, context: Context): Assignee {
+  if (readText(raw).toLowerCase() === ASSISTANT_NAME.toLowerCase()) return ASSISTANT;
   return readPerson(raw, context) ?? "both";
 }
 
 export function writeAssignee(value: CellValue, context: Context): string {
+  if (value === ASSISTANT) return ASSISTANT_NAME;
   return value === "both" ? BOTH : writePerson(value, context);
 }
 

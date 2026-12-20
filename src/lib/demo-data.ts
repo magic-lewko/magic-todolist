@@ -38,6 +38,23 @@ function tasks(day: IsoDate): Task[] {
     task("t-108", "Odnowić ubezpieczenie mieszkania", PARTNER, 12),
     task("t-109", "Oddać książki do biblioteki", PARTNER, -1, { done: true }),
     task("t-110", "Zaplanować ferie", "both", null),
+    task("t-111", "Znaleźć hydraulika do kranu", "asst", null, {
+      result: [
+        "Hydro-Serwis Nowak · 4,9 (212 opinii) · 2,1 km · od 150 zł",
+        "Instal-Max · 4,7 (88 opinii) · 3,4 km · od 120 zł",
+        "Fachowiec 24h · 4,6 (301 opinii) · 5,0 km · od 180 zł",
+      ].join("\n"),
+      message:
+        "Dzień dobry, w kuchni cieknie kran przy baterii. Czy da się jutro między 8 a 10? Adres podam w odpowiedzi. Dziękuję!",
+    }),
+    task("t-112", "Pomysły na prezent dla mamy do 200 zł", "asst", null, {
+      result: [
+        "Ekspres do kawy przelewowy · 179 zł · dostawa w 2 dni",
+        "Kurs ceramiki dla dwojga · 190 zł · voucher od razu",
+        "Koc z wełny merino · 165 zł · dostawa w 3 dni",
+      ].join("\n"),
+    }),
+    task("t-113", "Porównać ceny ferii w lutym", "asst", null),
   ];
 }
 

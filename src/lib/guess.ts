@@ -1,3 +1,4 @@
+import { ASSISTANT, ASSISTANT_NAME } from "./assistant.ts";
 import { readSignals, withoutQuantities, type Signals } from "./guess-words.ts";
 import { isSolo, otherPerson } from "./people.ts";
 import { capitalise } from "./shop.ts";
@@ -90,44 +91,84 @@ export function shopName(text: string): string {
   return rest.length > 0 && BUY.has(first.toLowerCase()) ? tidy(rest.join(" ")) : text;
 }
 
-/** Null for an empty field. */
+/** Verbs that start a job for the Asystent (T18), and its name in the text. */
+const ASK = new Set([
+  "znajdź",
+  "znajdz",
+  "poszukaj",
+  "porównaj",
+  "porownaj",
+  "wymyśl",
+  "wymysl",
+  "zaproponuj",
+]);
+const NAME = /^asystent(?:a|owi|em|ie)?[,:]?$/i;
+
+/** The words without "asystent" (and "dla" before it); whether it is named or the text asks. */
+export function assistantWords(words: readonly string[]) {
+  const kept: string[] = [];
+  let named = false;
+  for (const word of words) {
+    if (!NAME.test(word)) kept.push(word);
+    else {
+      named = true;
+      if (kept[kept.length - 1]?.toLowerCase() === "dla") kept.pop();
+    }
+  }
+  return { words: kept, named, asks: ASK.has(kept[0]?.toLowerCase() ?? "") };
+}
+
+/** Null for an empty field. A job for the Asystent is a task, unless it has a time. */
 export function guess(raw: string, context: GuessContext): Guess | null {
   if (raw.trim() === "") return null;
   const people = isSolo(context.household) ? [] : context.household.people;
   const signals = readSignals(raw, context.today, people);
+  const ask = assistantWords(signals.words);
+  const asked = ask.named || (ask.asks && signals.who === null);
   return {
-    type: guessType(signals, context.hint),
-    text: tidy(signals.words.join(" ")),
-    who: signals.who ?? context.me,
+    type: asked && signals.time === null ? "task" : guessType(signals, context.hint),
+    text: tidy(ask.words.join(" ")),
+    who: asked ? ASSISTANT : (signals.who ?? context.me),
     day: signals.day,
     time: signals.time,
   };
 }
 
-/** Alone everything is mine. */
-export function fitWho(who: Assignee, household: Household, me: PersonId): Assignee {
+/** Alone everything is mine but the Asystent's; only a task can be the Asystent's. */
+export function fitWho(who: Assignee, type: AddType, household: Household, me: PersonId) {
+  if (who === ASSISTANT) return type === "task" ? who : me;
   return isSolo(household) ? me : who;
 }
 
 /** The guess with the chips applied. */
 export function choose(base: Guess, choice: Choice, household: Household, me: PersonId): Guess {
   const type = choice.type ?? base.type;
-  return { ...base, type, who: fitWho(choice.who ?? base.who, household, me) };
+  return { ...base, type, who: fitWho(choice.who ?? base.who, type, household, me) };
 }
 
-/** "Ty", the other person and "Razem"; none for shopping or alone. */
+/** "Ty", the other person, "Razem", and for a task "Asystent"; none for shopping. */
 export function personChoices(
   type: AddType,
   household: Household,
   me: PersonId,
 ): { who: Assignee; label: string }[] {
   const other = otherPerson(household, me);
-  if (type === "shop" || !other) return [];
-  return [
-    { who: me, label: "Ty" },
-    { who: other.id, label: other.name },
-    { who: "both", label: "Razem" },
-  ];
+  if (type === "shop") return [];
+  const people: { who: Assignee; label: string }[] = other
+    ? [
+        { who: me, label: "Ty" },
+        { who: other.id, label: other.name },
+        { who: "both", label: "Razem" },
+      ]
+    : [];
+  if (type === "event") return people;
+  const mine = people.length > 0 ? people : [{ who: me, label: "Ty" }];
+  return [...mine, { who: ASSISTANT, label: ASSISTANT_NAME }];
+}
+
+/** The text of the button: "Zleć Asystentowi" for a task of the Asystent. */
+export function actionOf(item: Guess): string {
+  return item.type === "task" && item.who === ASSISTANT ? "Zleć Asystentowi" : ACTION[item.type];
 }
 
 /** The colour of the dot: the person's, shopping is shared ("both"). */

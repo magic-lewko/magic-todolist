@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 import { TAB } from "../apps-script/schema.ts";
-import { weekStart } from "../src/lib/calendar.ts";
 import { addDays, longDate, today } from "../src/lib/dates.ts";
 import {
   comeBackToApp,
@@ -116,13 +115,13 @@ test("AC9 z arkuszem: wydarzenie z telefonu trafia do „Dom” z osobą i kolor
     )
     .toEqual([["Kino", "Multikino", tomorrow, "19:00", "21:00", "5", "both"]]);
   await comeBackToApp(page);
-  if (weekStart(tomorrow) !== weekStart(day)) {
+  const tomorrowButton = page
+    .getByRole("group", { name: "Dzień tygodnia" })
+    .getByRole("button", { name: longDate(tomorrow) });
+  if (!(await tomorrowButton.isVisible())) {
     await page.getByRole("button", { name: "Następny tydzień" }).click();
   }
-  await page
-    .getByRole("group", { name: "Dzień tygodnia" })
-    .getByRole("button", { name: longDate(tomorrow) })
-    .click();
+  await tomorrowButton.click();
   await expect(page.getByRole("list", { name: "Wydarzenia dnia" })).toContainText(
     "Multikino, Wspólne",
   );

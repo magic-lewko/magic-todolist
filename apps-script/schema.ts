@@ -15,6 +15,7 @@ import {
   writeCount,
   writeDate,
   writeFlag,
+  writeLongText,
   writePerson,
   writeText,
   writeTime,
@@ -46,6 +47,8 @@ export const HEADERS: Record<string, string[]> = {
     "zmienil",
     "zmieniono",
     "wydarzenie",
+    "wynik",
+    "wiadomosc",
   ],
   [TAB.shopping]: ["id", "produkt", "ilosc", "dzial", "kupione", "dodal"],
   [TAB.chores]: [
@@ -118,6 +121,8 @@ export const TABLES: Record<SheetTable, TableSpec> = {
       inCalendar: flag("w_kalendarzu", "tak", ""),
       changedBy: { column: "zmienil", read: (raw, context) => readPerson(raw, context) ?? "" },
       changedAt: { column: "zmieniono", read: readStamp },
+      result: { column: "wynik", read: readText, write: writeLongText },
+      message: { column: "wiadomosc", read: readText, write: writeLongText },
     },
   },
   shopping: {

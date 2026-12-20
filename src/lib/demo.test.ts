@@ -24,7 +24,7 @@ describe("demo data", () => {
 
   it("gives the numbers shown in the screen headers", () => {
     expect(tasksDueBy(snapshot, day)).toBe(3);
-    expect(openTasks(snapshot)).toBe(9);
+    expect(openTasks(snapshot)).toBe(12);
     expect(itemsToBuy(snapshot)).toBe(7);
     expect(eventsOn(snapshot, day)).toBe(5);
   });
@@ -64,7 +64,7 @@ describe("DemoBackend", () => {
     const old = { day: "2026-12-08", snapshot: { tasks: [] } };
     await store.set(DEMO_KEY, old);
     const loaded = await backend.load();
-    expect(loaded.tasks).toHaveLength(10);
+    expect(loaded.tasks).toHaveLength(13);
     expect(store.data.get(DEMO_KEY)).toMatchObject({ schema: DEMO_SCHEMA });
   });
 });

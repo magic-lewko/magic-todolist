@@ -1,5 +1,6 @@
 <script lang="ts">
   import { app } from "../lib/app.svelte.ts";
+  import { ASSISTANT_NAME, forAssistant } from "../lib/assistant.ts";
   import { taskMeta } from "../lib/tasks.ts";
   import type { IsoDate, Person, PersonId, Task } from "../lib/types.ts";
 
@@ -21,19 +22,22 @@
   } = $props();
 
   const meta = $derived(taskMeta(task, today));
-  const ownerLabel = $derived(
-    task.who === "both" ? "Razem" : (people.find((person) => person.id === task.who)?.name ?? "?"),
-  );
+  const assistant = $derived(forAssistant(task));
+  const ownerLabel = $derived.by(() => {
+    if (assistant) return ASSISTANT_NAME;
+    if (task.who === "both") return "Razem";
+    return people.find((person) => person.id === task.who)?.name ?? "?";
+  });
 </script>
 
 <li class="row" class:done={task.done}>
   <button
     type="button"
-    class="ck {solo ? me : task.who}"
+    class="ck {solo && !assistant ? me : task.who}"
     role="checkbox"
     aria-checked={task.done}
     aria-label={task.title}
-    title={solo ? undefined : ownerLabel}
+    title={solo && !assistant ? undefined : ownerLabel}
     onclick={ontoggle}
   >
     {#if task.done}
@@ -43,7 +47,7 @@
   <button type="button" class="open" onclick={() => (app.sheet = { kind: "task", id: task.id })}>
     {task.title}
   </button>
-  <span class="meta" class:late={meta.late}>
+  <span class="meta" class:late={meta.late} class:ready={meta.ready}>
     {meta.text}
     {#if task.inCalendar && !task.done}
       <svg class="cal" viewBox="0 0 24 24" role="img" aria-label="w kalendarzu">
@@ -59,6 +63,11 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
+  }
+
+  .meta.ready {
+    color: var(--ink);
+    font-weight: 650;
   }
 
   .cal {

@@ -58,6 +58,10 @@ menu in the sheet gives each person their link.
 - Trening (T9) and Jedzonko (T10) keep their data on the phone (localStorage `mtl-trening*`,
   `mtl-jedzonko*`), not in the sheet; moving from the old portfolio apps goes through their backup
   file. No photos and no QR code (they would weigh down every service worker update).
+- Asystent (T18): Claude is a third assignee, `asst` in the app and "Asystent" in the column
+  "kto". It works only when asked, through the user's skill dom-planner (outside this repo), and
+  writes the columns "wynik" (one option per line, parts split by " · ", link last) and
+  "wiadomosc". Its tasks have no time and no calendar event and are not on Dziś.
 - Recipes and training programs from paid e-books never enter this public repo in readable form:
   recipes only as the encrypted `src/lib/food/data/recipes.bin`, whose key comes by the link
   `#/jedzonko?book=<key>` and never goes into backups or plan links; programs only from a file
@@ -89,8 +93,10 @@ menu in the sheet gives each person their link.
   id in the "wydarzenie" column); the script moves or deletes it after every change of the task.
   Events it could not delete wait in Ustawienia `wydarzenia_do_usuniecia`; new events wait on the
   phone ("later") while the calendar is down.
-- A tab added by a new script version (T8 "Wydatki") is made by the web app itself on the first
-  request (`ensureTabs` in `apps-script/setup.ts`); only a new Google scope needs "Przygotuj arkusz".
+- A tab or column added by a new script version (T8 "Wydatki", T18 "wynik" and "wiadomosc") is
+  made by the web app itself on the first request after `HEADERS` changes (`ensureTabs` in
+  `apps-script/setup.ts`, remembered in the script property `tabs_schema`); only a new Google
+  scope needs "Przygotuj arkusz".
 - The "Historia" tab is part of the logic: the script reads its last 5000 rows to skip changes
   sent twice ("zmiana") and to refuse a change older than the last change of a field ("czas",
   "pola"). Nobody clears it by hand.

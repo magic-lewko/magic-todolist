@@ -1,3 +1,4 @@
+import { ASSISTANT, ASSISTANT_NAME, forAssistant, isReady } from "./assistant.ts";
 import { addDays, localDateTime, shortDate } from "./dates.ts";
 import type { FieldValues } from "./protocol.ts";
 import { isSolo, otherPerson } from "./people.ts";
@@ -5,26 +6,24 @@ import type { Assignee, ClockTime, Household, IsoDate, PersonId, Task } from "./
 
 /** The Zadania screen and the task form: filters, groups and the values the form sends. */
 
-export type TaskFilter = "all" | "mine" | "other" | "both";
+export type TaskFilter = "all" | "mine" | "waiting";
 
 export interface Option<T> {
   id: T;
   label: string;
 }
 
-/** "Wszystkie", "Moje", the other person's name, "Razem". None in the "Tylko ja" mode. */
-export function filterChips(household: Household, me: PersonId): Option<TaskFilter>[] {
+/** "Wszystkie", "Moje", "Czekam na" (T18). None in the "Tylko ja" mode. */
+export function filterChips(household: Household): Option<TaskFilter>[] {
   if (isSolo(household)) return [];
-  const other = otherPerson(household, me);
   return [
     { id: "all", label: "Wszystkie" },
     { id: "mine", label: "Moje" },
-    ...(other ? [{ id: "other" as const, label: other.name }] : []),
-    { id: "both", label: "Razem" },
+    { id: "waiting", label: "Czekam na" },
   ];
 }
 
-/** "Moje" are only mine, without the tasks for both ("Razem"). */
+/** "Moje" are only mine, without the tasks for both; "Czekam na": the Asystent's and the other's. */
 export function matchesFilter(
   task: Task,
   filter: TaskFilter,
@@ -33,8 +32,7 @@ export function matchesFilter(
 ): boolean {
   if (isSolo(household) || filter === "all") return true;
   if (filter === "mine") return task.who === me;
-  if (filter === "both") return task.who === "both";
-  return task.who === otherPerson(household, me)?.id;
+  return forAssistant(task) || task.who === otherPerson(household, me)?.id;
 }
 
 const LAST = "9999-99-99";
@@ -50,6 +48,8 @@ export function byDue(a: Task, b: Task): number {
 
 export const GROUPS = ["Zaległe", "Dziś", "Jutro", "Później", "Bez terminu"] as const;
 
+/** By day, or by who does it ("Czekam na"). */
+
 export type GroupName = (typeof GROUPS)[number];
 
 export function groupOf(task: Task, today: IsoDate): GroupName {
@@ -60,8 +60,24 @@ export function groupOf(task: Task, today: IsoDate): GroupName {
 }
 
 export interface TaskGroup {
-  name: GroupName;
+  name: string;
   tasks: Task[];
+}
+
+function dayGroups(open: Task[], today: IsoDate): TaskGroup[] {
+  return GROUPS.map((name) => ({
+    name,
+    tasks: open.filter((task) => groupOf(task, today) === name),
+  }));
+}
+
+/** "Czekam na": first the Asystent, then the other person. */
+function ownerGroups(open: Task[], household: Household, me: PersonId): TaskGroup[] {
+  const other = otherPerson(household, me);
+  return [
+    { name: ASSISTANT_NAME, tasks: open.filter(forAssistant) },
+    { name: other?.name ?? "", tasks: open.filter((task) => task.who === other?.id) },
+  ];
 }
 
 export interface TaskView {
@@ -82,10 +98,11 @@ export function taskView(
 ): TaskView {
   const shown = tasks.filter((task) => matchesFilter(task, filter, household, me));
   const open = shown.filter((task) => !task.done).sort(byDue);
-  const groups = GROUPS.map((name) => ({
-    name,
-    tasks: open.filter((task) => groupOf(task, today) === name),
-  })).filter((group) => group.tasks.length > 0);
+  const groups = (
+    filter === "waiting" && !isSolo(household)
+      ? ownerGroups(open, household, me)
+      : dayGroups(open, today)
+  ).filter((group) => group.tasks.length > 0);
   const done = shown
     .filter((task) => task.done)
     .sort((a, b) => b.changedAt.localeCompare(a.changedAt));
@@ -111,15 +128,16 @@ export interface TaskDraft {
   inCalendar: boolean;
 }
 
-/** "Ty", the other person, "Razem". None in the "Tylko ja" mode: then the task is mine. */
+/** "Ty", the other person, "Razem", "Asystent". In the "Tylko ja" mode only "Ty" and "Asystent". */
 export function whoOptions(household: Household, me: PersonId): Option<Assignee>[] {
   const other = otherPerson(household, me);
-  if (!other) return [];
-  return [
-    { id: me, label: "Ty" },
-    { id: other.id, label: other.name },
-    { id: "both", label: "Razem" },
-  ];
+  const people: Option<Assignee>[] = other
+    ? [
+        { id: other.id, label: other.name },
+        { id: "both", label: "Razem" },
+      ]
+    : [];
+  return [{ id: me, label: "Ty" }, ...people, { id: ASSISTANT, label: ASSISTANT_NAME }];
 }
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -174,10 +192,11 @@ export function canSave(draft: TaskDraft): boolean {
 
 export type TaskFields = Pick<Task, "title" | "who" | "due" | "time" | "inCalendar">;
 
-/** No day: no time and no calendar. No time: no calendar. */
+/** No day: no time and no calendar. No time: no calendar. The Asystent: no time either. */
 export function draftFields(draft: TaskDraft, today: IsoDate): TaskFields {
   const due = draftDue(draft, today);
-  const time = due !== null && draft.time !== "" ? draft.time : null;
+  const timed = due !== null && draft.time !== "" && draft.who !== ASSISTANT;
+  const time = timed ? draft.time : null;
   return {
     title: draft.title.trim(),
     who: draft.who,
@@ -202,13 +221,25 @@ export function newTaskValues(
   };
 }
 
+export interface TaskMeta {
+  text: string;
+  late: boolean;
+  /** The Asystent has written a result. */
+  ready: boolean;
+}
+
 /**
  * The quiet text right of a task: the date when it is not today or tomorrow (the group says
- * that), and the time. Red when the task is late.
+ * that), and the time. Red when the task is late. For the Asystent: "gotowe" or "czeka".
  */
-export function taskMeta(task: Task, today: IsoDate): { text: string; late: boolean } {
-  if (task.done || task.due === null) return { text: "", late: false };
+export function taskMeta(task: Task, today: IsoDate): TaskMeta {
+  if (task.done) return { text: "", late: false, ready: false };
+  if (forAssistant(task)) {
+    const ready = isReady(task);
+    return { text: ready ? "gotowe" : "czeka", late: false, ready };
+  }
+  if (task.due === null) return { text: "", late: false, ready: false };
   const near = task.due === today || task.due === addDays(today, 1);
   const parts = [near ? "" : shortDate(task.due), task.time ?? ""].filter((part) => part !== "");
-  return { text: parts.join(", "), late: task.due < today };
+  return { text: parts.join(", "), late: task.due < today, ready: false };
 }

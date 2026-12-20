@@ -1,4 +1,5 @@
 /// <reference types="google-apps-script" />
+import { ASSISTANT_NAME } from "../src/lib/assistant.ts";
 import type { PersonId } from "../src/lib/types.ts";
 import { CALENDAR_HELP_TITLE, showCalendarHelp, showLinks } from "./dialogs.ts";
 import { CALENDAR_NAME, CALENDAR_PROPERTY, savedCalendarId } from "./google-calendar.ts";
@@ -65,7 +66,7 @@ function formatTabs() {
 function assigneeChoices() {
   const names = readHousehold(googleWorkbook()).people.map((person) => person.name);
   const rule = SpreadsheetApp.newDataValidation()
-    .requireValueInList([...names, "razem"], true)
+    .requireValueInList([...names, "razem", ASSISTANT_NAME], true)
     .setAllowInvalid(true)
     .build();
   const sheet = sheetNamed(TAB.tasks);
@@ -92,7 +93,18 @@ function ensureCalendar() {
   PropertiesService.getScriptProperties().setProperty(CALENDAR_PROPERTY, calendar.getId());
 }
 
-/** A new version of the script may bring a new tab ("Wydatki" in T8): the web app adds it itself. */
+/** The tabs and columns the sheet was last prepared with, so a new one is added only once. */
+const SCHEMA_PROPERTY = "tabs_schema";
+const SCHEMA = JSON.stringify(HEADERS);
+
+function rememberSchema(): void {
+  PropertiesService.getScriptProperties().setProperty(SCHEMA_PROPERTY, SCHEMA);
+}
+
+/**
+ * A new version of the script may bring a new tab ("Wydatki" in T8) or new columns ("wynik" and
+ * "wiadomosc" in T18): the web app adds them itself.
+ */
 export function ensureTabs(): void {
   alignTimeZone();
   const present = new Set(
@@ -100,17 +112,20 @@ export function ensureTabs(): void {
       .getSheets()
       .map((sheet) => sheet.getName()),
   );
-  if (Object.keys(HEADERS).every((name) => present.has(name))) return;
-  exclusive(() => {
+  const known = PropertiesService.getScriptProperties().getProperty(SCHEMA_PROPERTY) === SCHEMA;
+  if (known && Object.keys(HEADERS).every((name) => present.has(name))) return;
+  const done = exclusive(() => {
     prepareTabs(googleAdmin);
     fillSettings(googleWorkbook());
     formatTabs();
   });
+  if (done !== "busy") rememberSchema();
 }
 
 export function setup(): void {
   alignTimeZone();
   prepareTabs(googleAdmin);
+  rememberSchema();
   fillSettings(googleWorkbook());
   formatTabs();
   sheetNamed(TAB.history)?.getRange(1, 1).setNote(HISTORY_NOTE);

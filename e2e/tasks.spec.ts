@@ -16,11 +16,11 @@ test("AC2 lista zadań: filtry, grupy z liczbami, zrobione i pusty widok", async
   await page.goto("./#/zadania");
   const chips = page.getByRole("group", { name: "Pokaż zadania" });
   const chip = (name: string) => chips.getByRole("button", { name, exact: true });
-  await expect(chips.getByRole("button")).toHaveText(["Wszystkie", "Moje", "Kuba", "Razem"]);
+  await expect(chips.getByRole("button")).toHaveText(["Wszystkie", "Moje", "Czekam na"]);
   await expect(chip("Wszystkie")).toHaveAttribute("aria-pressed", "true");
-  await expect(subtitle(page)).toHaveText("9 do zrobienia");
+  await expect(subtitle(page)).toHaveText("12 do zrobienia");
   await expect(groupNames(page)).toHaveText(["Zaległe", "Dziś", "Jutro", "Później", "Bez terminu"]);
-  await expect(groupCounts(page)).toHaveText(["1", "2", "1", "4", "1"]);
+  await expect(groupCounts(page)).toHaveText(["1", "2", "1", "4", "4"]);
   await expect(group(page, "Zaległe").locator(".meta.late")).toHaveText(label(-2));
   const forBoth = rowOf(page, "Zamówić choinkę");
   await expect(forBoth.getByRole("checkbox")).toHaveAccessibleDescription("Razem");
@@ -36,9 +36,9 @@ test("AC2 lista zadań: filtry, grupy z liczbami, zrobione i pusty widok", async
   await expect(groupCounts(page)).toHaveText(["1", "1", "1", "1"]);
   await expect(page.getByRole("button", { name: /zrobione/ })).toHaveCount(0);
 
-  await chip("Kuba").click();
-  await expect(subtitle(page)).toHaveText("2 do zrobienia");
-  await expect(groupNames(page)).toHaveText(["Dziś", "Później"]);
+  await chip("Czekam na").click();
+  await expect(subtitle(page)).toHaveText("5 czeka");
+  await expect(groupNames(page)).toHaveText(["Asystent", "Kuba"]);
   const show = page.getByRole("button", { name: "Pokaż zrobione (1)" });
   await expect(show).toHaveAttribute("aria-expanded", "false");
   await show.click();
@@ -53,17 +53,18 @@ test("AC2 lista zadań: filtry, grupy z liczbami, zrobione i pusty widok", async
   );
   await proof(page, "AC2-filtr-i-zrobione");
 
-  await chip("Razem").click();
-  await expect(subtitle(page)).toHaveText("3 do zrobienia");
-  await expect(groupNames(page)).toHaveText(["Później", "Bez terminu"]);
-  for (const title of ["Zamówić choinkę", "Kupić prezent dla mamy", "Zaplanować ferie"]) {
-    await group(page, title === "Zaplanować ferie" ? "Bez terminu" : "Później")
-      .getByRole("checkbox", { name: title })
-      .click();
+  for (const title of [
+    "Pomysły na prezent dla mamy do 200 zł",
+    "Porównać ceny ferii w lutym",
+    "Znaleźć hydraulika do kranu",
+    "Odebrać paczkę z paczkomatu",
+    "Odnowić ubezpieczenie mieszkania",
+  ]) {
+    await page.getByRole("main").getByRole("checkbox", { name: title, checked: false }).click();
   }
-  await expect(subtitle(page)).toHaveText("0 do zrobienia");
+  await expect(subtitle(page)).toHaveText("0 czeka");
   await expect(page.getByText("Nic do zrobienia w tym widoku.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Ukryj zrobione (3)" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ukryj zrobione (6)" })).toBeVisible();
   await proof(page, "AC2-pusty-widok");
 });
 
@@ -82,7 +83,7 @@ test("AC3 dodanie zadania: plus, Jutro o 18:00 z kalendarzem, zadanie od razu w 
   await expect(add).toBeEnabled();
 
   const who = sheet.getByRole("group", { name: "Dla kogo" });
-  await expect(who.getByRole("button")).toHaveText(["Ty", "Kuba", "Razem"]);
+  await expect(who.getByRole("button")).toHaveText(["Ty", "Kuba", "Razem", "Asystent"]);
   await expect(who.getByRole("button", { name: "Ty" })).toHaveAttribute("aria-pressed", "true");
   const when = sheet.getByRole("group", { name: "Kiedy" });
   await expect(when.getByRole("button")).toHaveText(["Dziś", "Jutro", "Inny dzień", "Bez terminu"]);
@@ -100,7 +101,7 @@ test("AC3 dodanie zadania: plus, Jutro o 18:00 z kalendarzem, zadanie od razu w 
   await add.click();
   await expect(sheet).toBeHidden();
   await expect(page).toHaveURL(/#\/zadania$/);
-  await expect(subtitle(page)).toHaveText("10 do zrobienia");
+  await expect(subtitle(page)).toHaveText("13 do zrobienia");
   const row = group(page, "Jutro")
     .getByRole("listitem")
     .filter({ hasText: "Odebrać garnitur z pralni" });
@@ -178,29 +179,33 @@ async function soloDemo(page: Page): Promise<void> {
   await page.reload();
 }
 
-test("AC11 Tylko ja w Zadaniach: bez filtrów, bez „Dla kogo” i bez kółek osób", async ({
+test("AC11 Tylko ja w Zadaniach: bez filtrów, „Dla kogo” tylko Ty i Asystent, bez kółek osób", async ({
   page,
 }) => {
   await page.goto("./#/zadania");
   await expect(page.getByRole("group", { name: "Pokaż zadania" })).toBeVisible();
   await soloDemo(page);
-  await expect(subtitle(page)).toHaveText("9 do zrobienia");
+  await expect(subtitle(page)).toHaveText("12 do zrobienia");
   await expect(page.getByRole("group", { name: "Pokaż zadania" })).toHaveCount(0);
   await expect(groupNames(page)).toHaveText(["Zaległe", "Dziś", "Jutro", "Później", "Bez terminu"]);
   await expect(page.getByRole("main").getByRole("img").and(page.locator(":not(.cal)"))).toHaveCount(
     0,
   );
-  await expect(page.locator(".ck:not(.p1)")).toHaveCount(0);
+  await expect(page.locator(".ck:not(.p1):not(.asst)")).toHaveCount(0);
+  await expect(page.locator(".ck.asst")).toHaveCount(3);
 
   const sheet = await openAddForm(page);
   await expect(sheet.getByRole("group", { name: "Kiedy" })).toBeVisible();
-  await expect(sheet.getByRole("group", { name: "Dla kogo" })).toHaveCount(0);
+  await expect(sheet.getByRole("group", { name: "Dla kogo" }).getByRole("button")).toHaveText([
+    "Ty",
+    "Asystent",
+  ]);
   await sheet.getByLabel("Co trzeba zrobić?").fill("Podlać kwiaty u sąsiadki");
   await proof(page, "AC11-zadania-formularz-tylko-ja");
   await sheet.getByRole("button", { name: "Dodaj zadanie" }).click();
   await expect(group(page, "Dziś").getByRole("listitem")).toContainText([
     "Podlać kwiaty u sąsiadki",
   ]);
-  await expect(subtitle(page)).toHaveText("10 do zrobienia");
+  await expect(subtitle(page)).toHaveText("13 do zrobienia");
   await proof(page, "AC11-zadania-tylko-ja");
 });
